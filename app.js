@@ -5,7 +5,9 @@ const LIBS={
  jszip:['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>window.JSZip],
  xlsx:['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',()=>window.XLSX],
  exceljs:['https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',()=>window.ExcelJS],
- siassets:['si-assets.js?v=4',()=>typeof SI_LOGO!=='undefined']};
+ siassets:['si-assets.js?v=6',()=>typeof SI_LOGO!=='undefined'],
+ pdflib:['https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',()=>window.PDFLib],
+ blassets:['bl-assets.js?v=6',()=>typeof BL_TEMPLATE!=='undefined']};
 const _lp={};
 function need(k){
   const[u,ok]=LIBS[k];if(ok())return Promise.resolve();
@@ -24,7 +26,7 @@ let Q=null,editId=null,catalog=[],busy=false;
 /* ---------- UI helpers ---------- */
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200)}
 function count(el,to){const from=parseFloat(el.dataset.v||0);el.dataset.v=to;if(matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=fmt(to);return}const t0=performance.now();(function s(t){const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(s)})(t0)}
-const TABV=['vNew','vCat','vSI','vCE'],TABB=['tNew','tCat','tSI','tCE'];
+const TABV=['vNew','vCat','vSI','vCE','vBL'],TABB=['tNew','tCat','tSI','tCE','tBL'];
 function tab(n){
   TABV.forEach((id,i)=>{const e=$('#'+id);if(i===0)e.style.display=n===0?'':'none';else e.classList.toggle('on',i===n)});
   TABB.forEach((id,i)=>$('#'+id).classList.toggle('on',i===n));

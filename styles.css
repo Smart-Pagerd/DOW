@@ -85,3 +85,9 @@ nav{flex-wrap:wrap;gap:6px 22px}
 .ce canvas{width:100%;height:auto;display:block;border-radius:6px}
 .ce>.card{padding:12px}
 .ceBtns{display:grid;gap:10px;margin-top:14px}.ceBtns .btn{width:100%}
+
+/* House BL */
+#blEditor{display:none;grid-template-columns:1fr 300px;gap:18px;align-items:start;margin-top:18px}#blEditor.on{display:grid}
+#blEditor #blForm .card{margin-bottom:14px}
+@media(max-width:900px){#blEditor.on{grid-template-columns:1fr}}
+.card.err{animation:sh .35s;border-color:#b42318}

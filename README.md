@@ -17,6 +17,8 @@ Página estática (HTML + CSS + JavaScript, sin frameworks ni build).
 - `styles.css`: estilos
 - `app.js`: lectura del PDF, cálculo de precio, generación del PDF y catálogo
 - `ce.js`: Confirmación de zarpe
+- `bl.js` / `bl-assets.js`: House BL
+- `supabase-bl.sql`: tabla `house_bls`
 - `si.js` / `si-assets.js`: Shipping Instruction (lógica, logo y plantilla de Excel)
 - `supabase-shipping.sql`: tablas `clientes` y `shipping_instructions`
 - `config.js`: URL y clave pública de Supabase
@@ -45,6 +47,12 @@ incrustada en `si-assets.js`, por eso el archivo sale idéntico).
 ## Confirmación de zarpe
 Pestaña nueva: se llenan referencia, cliente, lugar de zarpe, destino, fecha y hora de zarpe (y ETA opcional)
 y se genera un aviso con el logo de DOWIE de fondo, para descargar como imagen o PDF, copiar el texto o compartir.
+
+## House BL
+Pestaña nueva: se sube el BL de la naviera (PDF con texto) y se genera el House BL de DOWIE, usando el
+formato oficial incrustado en `bl-assets.js` (página 1 rellenada y página 2 con los términos y condiciones).
+Notify party va con los datos de DOWIE. Pide la condición y el monto del flete (si es PREPAID cambia la banda
+naranja). El historial se guarda en Supabase: ejecutar `supabase-bl.sql` una vez.
 
 ## Ajustar el precio
 La función `ratioFor` en `app.js` define cuánto se reduce el monto original

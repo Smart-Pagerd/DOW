@@ -22,7 +22,7 @@ function ceParts(c){
   const etd=c.date?`${ceDate(c.date)}${c.time?` a las ${c.time} hrs.`:''}`:'[FECHA Y HORA DE ZARPE]';
   return{
     saludo:`Estimado equipo de ${cli},`,
-    carga,etd,
+    carga,corta:`Nos complace anunciarles el zarpe exitoso de su carga con la referencia ${ref}.`,etd,
     eta:c.eta?ceDate(c.eta):'',
     cierre:'Quedamos atentos a cualquier consulta.'
   };
@@ -45,108 +45,88 @@ function ceWrap(x,text,maxW){
   });
   return out;
 }
-function ceRound(x,px,py,w,h,r){
-  x.beginPath();
-  x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);
-  x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();
-}
 function ceDraw(cv,c){
   const W=1240,x=cv.getContext('2d'),F='"Segoe UI",Arial,sans-serif';
-  const BL='#1b5fb8',OR='#f7991c',INK='#1d2733',MU='#667085';
-  const L=90,TW=W-2*L,p=ceParts(c),bw=(TW-40)/2,hasRoute=!!(c.origin||c.dest);
+  const BL='#1b5fb8',OR='#f7991c',INK='#1d2733',SOFT='#3a4656',MU='#7a8699',LINE='#e3e8ef';
+  const L=100,TW=W-2*L,p=ceParts(c),colW=(TW-60)/2,hasRoute=!!(c.origin||c.dest);
 
-  /* 1) medir el contenido para que la tarjeta quede casi cuadrada y nada se corte */
-  x.font=`400 36px ${F}`;
-  const lines=ceWrap(x,p.carga,TW);
-  x.font=`600 32px ${F}`;
-  const etdL=c.date?[ceDate(c.date)].concat(c.time?[`${c.time} hrs.`]:[]):['—'],etaL=c.eta?[ceDate(c.eta)]:['Por confirmar'];
-  const cnt=a=>a.reduce((n,t)=>n+ceWrap(x,t,bw-80).length,0);
-  const bh=Math.max(170,104+Math.max(cnt(etdL),cnt(etaL))*42+22);
-  const yPar=504+lines.length*52;
-  const yBox=hasRoute?yPar+24+20+104:yPar+26;
-  const yClose=yBox+bh+52;
-  const H=Math.max(1200,yClose+52+40+130);
+  /* 1) medir */
+  x.font=`400 32px ${F}`;
+  const lines=ceWrap(x,p.corta,TW);
+  x.font=`700 40px ${F}`;
+  const etdL=c.date?ceWrap(x,ceDate(c.date),colW):['—'],etaL=c.eta?ceWrap(x,ceDate(c.eta),colW):['Por confirmar'];
+  const nDate=Math.max(etdL.length,etaL.length);
+  const yRef=262,yMsg=yRef+130,yPar=yMsg+58,yDiv1=yPar+(lines.length-1)*48+56;
+  const yRoute=yDiv1+56,yDiv2=hasRoute?yRoute+190:yDiv1;
+  const yDate=yDiv2+56,yClose=yDate+86+(nDate-1)*50+112;
+  const H=Math.max(1200,yClose+50+90+84);
   cv.width=W;cv.height=H;
 
-  /* 2) dibujo */
+  /* 2) fondo y marca de agua */
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
   if(ceLogo.complete&&ceLogo.naturalWidth){
-    const w=1000,h=w*ceLogo.naturalHeight/ceLogo.naturalWidth;
-    x.save();x.globalAlpha=.07;x.drawImage(ceLogo,(W-w)/2,(H-h)/2+40,w,h);x.restore();
+    const w=980,h=w*ceLogo.naturalHeight/ceLogo.naturalWidth;
+    x.save();x.globalAlpha=.06;x.drawImage(ceLogo,(W-w)/2,(H-h)/2+60,w,h);x.restore();
   }
-  x.save();
-  x.globalAlpha=.10;x.fillStyle=OR;x.beginPath();x.arc(W+40,H-260,290,0,Math.PI*2);x.fill();
-  x.globalAlpha=.08;x.fillStyle=BL;x.beginPath();x.arc(-60,H-480,230,0,Math.PI*2);x.fill();
-  x.restore();
 
-  /* franja superior */
-  x.fillStyle=BL;x.fillRect(0,0,W,230);
-  x.save();x.globalAlpha=.14;x.fillStyle='#fff';
-  x.beginPath();x.arc(W-90,30,190,0,Math.PI*2);x.fill();
-  x.beginPath();x.arc(W-330,220,110,0,Math.PI*2);x.fill();
-  x.restore();
-  x.fillStyle=OR;x.fillRect(0,230,W,14);
-  x.fillStyle='#fff';ceRound(x,70,50,390,130,20);x.fill();
+  /* 3) encabezado */
   if(ceLogo.complete&&ceLogo.naturalWidth){
-    const w=330,h=w*ceLogo.naturalHeight/ceLogo.naturalWidth;
-    x.drawImage(ceLogo,100,115-h/2,w,h);
+    const w=250,h=w*ceLogo.naturalHeight/ceLogo.naturalWidth;
+    x.drawImage(ceLogo,L,70,w,h);
   }
-  x.textAlign='right';x.textBaseline='alphabetic';
-  x.fillStyle='#fff';x.font=`700 58px ${F}`;x.fillText('CONFIRMACIÓN',W-70,110);
-  x.fillStyle=OR;x.font=`700 58px ${F}`;x.fillText('DE ZARPE',W-70,180);
+  x.textBaseline='alphabetic';x.textAlign='right';
+  x.fillStyle=BL;x.font=`700 30px ${F}`;x.fillText('CONFIRMACIÓN DE ZARPE',W-L,112);
   x.textAlign='left';
+  x.fillStyle=LINE;x.fillRect(L,170,TW,2);
+  x.fillStyle=OR;x.fillRect(L,169,110,4);
 
-  /* referencia */
-  const refTxt='REF: '+(c.ref||'[REFERENCIA]');
-  x.font=`700 44px ${F}`;
-  const rw=Math.min(W-200,x.measureText(refTxt).width+90);
-  x.fillStyle='#fff6e8';ceRound(x,(W-rw)/2,282,rw,88,44);x.fill();
-  x.lineWidth=5;x.strokeStyle=OR;ceRound(x,(W-rw)/2,282,rw,88,44);x.stroke();
-  x.fillStyle=INK;x.textAlign='center';x.fillText(refTxt,W/2,342);x.textAlign='left';
+  /* 4) referencia */
+  x.fillStyle=MU;x.font=`700 22px ${F}`;x.fillText('REFERENCIA',L,yRef);
+  x.fillStyle=INK;x.font=`700 56px ${F}`;x.fillText(c.ref||'[REFERENCIA]',L,yRef+66);
 
-  /* texto */
-  let y=436;
-  x.fillStyle=INK;x.font=`700 42px ${F}`;x.fillText(p.saludo,L,y);y=504;
-  x.font=`400 36px ${F}`;
-  lines.forEach(l=>{x.fillText(l,L,y);y+=52});
+  /* 5) mensaje */
+  x.fillStyle=INK;x.font=`700 36px ${F}`;x.fillText(p.saludo,L,yMsg+16);
+  x.fillStyle=SOFT;x.font=`400 32px ${F}`;
+  lines.forEach((l,i)=>x.fillText(l,L,yPar+16+i*48));
+  x.fillStyle=LINE;x.fillRect(L,yDiv1,TW,2);
 
-  /* ruta */
-  y=yPar+24;
+  /* 6) ruta */
   if(hasRoute){
-    const ox=L+20,dx=W-L-20,ry=y+40;
-    x.fillStyle=OR;x.beginPath();x.arc(ox,ry,16,0,Math.PI*2);x.fill();
-    x.setLineDash([16,12]);x.lineWidth=5;x.strokeStyle=BL;x.beginPath();x.moveTo(ox+30,ry);x.lineTo(dx-34,ry);x.stroke();x.setLineDash([]);
-    x.fillStyle=BL;x.beginPath();x.moveTo(dx-34,ry-18);x.lineTo(dx,ry);x.lineTo(dx-34,ry+18);x.closePath();x.fill();
-    x.fillStyle=INK;
-    const fitTxt=t=>{t=String(t||'').toUpperCase();let px=32;x.font=`700 ${px}px ${F}`;while(px>20&&x.measureText(t).width>TW/2-30){px-=2;x.font=`700 ${px}px ${F}`}return t};
-    x.textAlign='left';x.fillText(fitTxt(c.origin),L,ry+64);
-    x.textAlign='right';x.fillText(fitTxt(c.dest),W-L,ry+64);
-    x.font=`400 26px ${F}`;x.fillStyle=MU;x.fillText('Destino',W-L,ry-30);x.textAlign='left';x.fillText('Zarpe',L,ry-30);
+    const ly=yRoute+54;
+    x.fillStyle=MU;x.font=`700 22px ${F}`;
+    x.fillText('ZARPE',L,yRoute+10);x.textAlign='right';x.fillText('DESTINO',W-L,yRoute+10);x.textAlign='left';
+    x.fillStyle=OR;x.beginPath();x.arc(L+9,ly,9,0,Math.PI*2);x.fill();
+    x.strokeStyle=BL;x.lineWidth=3;x.beginPath();x.moveTo(L+30,ly);x.lineTo(W-L-30,ly);x.stroke();
+    x.fillStyle=BL;x.beginPath();x.moveTo(W-L-28,ly-11);x.lineTo(W-L,ly);x.lineTo(W-L-28,ly+11);x.closePath();x.fill();
+    const place=(t,ax,y0)=>{
+      const parts=String(t||'').split(',').map(v=>v.trim()).filter(Boolean),city=parts[0]||'—',rest=parts.slice(1).join(', ');
+      let px=40;x.font=`700 ${px}px ${F}`;
+      while(px>24&&x.measureText(city).width>TW/2-40){px-=2;x.font=`700 ${px}px ${F}`}
+      x.textAlign=ax;x.fillStyle=INK;x.fillText(city,ax==='left'?L:W-L,y0);
+      if(rest){x.font=`400 26px ${F}`;x.fillStyle=MU;x.fillText(rest,ax==='left'?L:W-L,y0+38)}
+    };
+    place(c.origin,'left',yRoute+120);place(c.dest,'right',yRoute+120);x.textAlign='left';
+    x.fillStyle=LINE;x.fillRect(L,yDiv2,TW,2);
   }
 
-  /* ETD / ETA */
-  const box=(bx,label,ls)=>{
-    x.fillStyle='#fff6e8';ceRound(x,bx,yBox,bw,bh,22);x.fill();
-    x.lineWidth=5;x.strokeStyle=OR;ceRound(x,bx,yBox,bw,bh,22);x.stroke();
-    x.fillStyle=OR;ceRound(x,bx,yBox,16,bh,8);x.fill();
-    x.fillStyle=BL;x.font=`700 42px ${F}`;x.fillText(label,bx+44,yBox+58);
-    x.fillStyle=INK;x.font=`600 32px ${F}`;
-    let ly=yBox+106;ls.forEach(t=>{ceWrap(x,t,bw-80).forEach(l=>{x.fillText(l,bx+44,ly);ly+=42})});
+  /* 7) fechas */
+  const col=(cx,label,color,ls,sub)=>{
+    x.fillStyle=color;x.font=`700 22px ${F}`;x.fillText(label,cx,yDate);
+    x.fillStyle=ls[0]==='Por confirmar'?MU:INK;x.font=`700 40px ${F}`;
+    ls.forEach((l,i)=>x.fillText(l,cx,yDate+58+i*50));
+    x.fillStyle=color===OR?'#b86d00':BL;x.font=`600 30px ${F}`;
+    x.fillText(sub,cx,yDate+58+(ls.length-1)*50+50);
   };
-  box(L,'ETD',etdL);box(L+bw+40,'ETA',etaL);
+  col(L,'ETD · ZARPE',BL,etdL,c.date?(c.time?`${c.time} hrs.`:'Hora por confirmar'):'');
+  col(L+colW+60,'ETA · LLEGADA',OR,etaL,c.eta?'Fecha estimada':'');
 
-  /* cierre */
-  y=yClose;
-  x.fillStyle=INK;x.font=`400 36px ${F}`;x.fillText(p.cierre,L,y);y+=52;
-  x.font=`700 36px ${F}`;x.fillText('Cordialmente,',L,y);
-  const cw=x.measureText('Cordialmente, ').width;x.fillStyle=BL;x.fillText('Equipo DOWIE',L+cw,y);
-
-  /* pie */
-  x.fillStyle=OR;x.fillRect(0,H-130,W,10);
-  x.fillStyle=BL;x.fillRect(0,H-120,W,120);
-  x.fillStyle='#fff';x.textAlign='center';x.font=`700 30px ${F}`;
-  x.fillText('DOWIE | DOP DIVISAS · PARTNERS',W/2,H-66);
-  x.font=`400 26px ${F}`;x.fillText('dopdivisas@gmail.com   •   809-592-0826',W/2,H-26);
+  /* 8) cierre y pie */
+  x.fillStyle=MU;x.font=`400 28px ${F}`;x.fillText(p.cierre,L,yClose);
+  x.fillStyle=INK;x.font=`700 28px ${F}`;x.fillText('Cordialmente,',L,yClose+44);
+  const cw=x.measureText('Cordialmente, ').width;x.fillStyle=BL;x.fillText('Equipo DOWIE',L+cw,yClose+44);
+  x.fillStyle=LINE;x.fillRect(L,H-120,TW,2);
+  x.fillStyle=MU;x.textAlign='center';x.font=`700 22px ${F}`;x.fillText('DOWIE | DOP DIVISAS · PARTNERS',W/2,H-72);
+  x.font=`400 22px ${F}`;x.fillText('dopdivisas@gmail.com   •   809-592-0826',W/2,H-38);
   x.textAlign='left';
 }
 function ceRender(){const cv=document.getElementById('ceCv');if(cv)ceDraw(cv,CE)}

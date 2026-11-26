@@ -238,7 +238,8 @@ const SI_ST={
 
 
 /* ---- PDF -> cuadrícula (items = {s,x,y,w} por página) ---- */
-function siPdfGrid(pages){
+function siPdfGrid(pages,gap){
+  const GAP=gap==null?6:gap;
   const grid=[];let r=0;
   pages.forEach(items=>{
     const rows=[];
@@ -253,7 +254,7 @@ function siPdfGrid(pages){
       const cells=[];
       row.a.forEach(it=>{
         const last=cells[cells.length-1];
-        if(last&&it.x-last.end<=6){last.s+=(it.x-last.end>0.5?' ':'')+it.s;last.end=it.x+it.w}
+        if(last&&it.x-last.end<=GAP){last.s+=(it.x-last.end>0.5?' ':'')+it.s;last.end=it.x+it.w}
         else cells.push({s:it.s,x:it.x,end:it.x+it.w});
       });
       const g=[];cells.forEach(c=>{g[Math.round(c.x)]=c.s.trim()});

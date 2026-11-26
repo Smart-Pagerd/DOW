@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DOWIE · Cotizaciones</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <div class="wrap">
 <header>
   <div class="logo"><img src="logo.png" alt="DOWIE"></div>
-  <nav><button id="tNew" class="on">Cotizaciones</button><button id="tCat">Catálogo <span id="cnt">0</span></button><button id="tSI">Shipping Instruction</button><button id="tCE">Confirmación de zarpe</button></nav>
+  <nav><button id="tNew" class="on">Cotizaciones</button><button id="tCat">Catálogo <span id="cnt">0</span></button><button id="tSI">Shipping Instruction</button><button id="tCE">Confirmación de zarpe</button><button id="tBL">House BL</button></nav>
 </header>
 
 <section id="vNew">
@@ -112,13 +112,42 @@
     <div class="card"><canvas id="ceCv" width="1240" height="1240"></canvas></div>
   </div>
 </section>
+<section id="vBL" class="cat">
+  <h1>House BL</h1>
+  <p class="sub">Sube el BL de la naviera (PDF) y se genera el House BL de DOWIE con todos los datos.</p>
+  <div class="card">
+    <div class="drop" id="blDrop"><b>Arrastra el BL de la naviera aquí o haz clic para seleccionarlo</b><small>PDF con texto</small></div>
+    <input type="file" id="blFile" accept=".pdf" hidden>
+    <div class="steps" id="blSteps"><span class="st">Leyendo BL</span><span class="st">Extrayendo datos</span><span class="st">Armando el House BL</span></div>
+    <div style="text-align:center"><button class="link" id="blBlankBtn">Crear uno en blanco</button></div>
+  </div>
+  <div id="blEditor">
+    <div id="blForm"></div>
+    <div class="side">
+      <div class="card" id="blFreight"><h3>Flete y pago *</h3>
+        <label>Condición del flete</label>
+        <div class="seg" id="blTerms"><button type="button" data-v="COLLECT">COLLECT</button><button type="button" data-v="PREPAID">PREPAID</button></div>
+        <label style="margin-top:12px">¿De cuánto es el flete? *</label>
+        <div class="cl"><select data-p="currency" style="flex:0 0 96px"><option>USD</option><option>EUR</option><option>DOP</option></select><input data-p="amount" type="number" step="any" min="0" placeholder="0.00"></div>
+        <label style="margin-top:12px">Pagadero en</label>
+        <input data-p="payableAt" placeholder="DESTINATION u ORIGIN">
+        <small class="hint">Condición y monto son obligatorios para descargar.</small>
+      </div>
+      <button class="btn" id="blPdf">Descargar PDF</button>
+      <button class="btn or" id="blSave">Guardar en historial</button>
+    </div>
+  </div>
+  <h3 style="margin:26px 0 12px">Historial</h3>
+  <div id="blList"></div>
+</section>
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="logo.js?v=5"></script>
-<script src="config.js?v=5"></script>
-<script src="app.js?v=5"></script>
-<script src="si.js?v=5"></script>
-<script src="ce.js?v=5"></script>
+<script src="logo.js?v=6"></script>
+<script src="config.js?v=6"></script>
+<script src="app.js?v=6"></script>
+<script src="si.js?v=6"></script>
+<script src="ce.js?v=6"></script>
+<script src="bl.js?v=6"></script>
 </body>
 </html>
