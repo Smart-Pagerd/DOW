@@ -124,14 +124,14 @@
   <div id="blEditor">
     <div id="blForm"></div>
     <div class="side">
-      <div class="card" id="blFreight"><h3>Flete y pago *</h3>
+      <div class="card" id="blFreight"><h3>Flete</h3>
         <label>Condición del flete</label>
         <div class="seg" id="blTerms"><button type="button" data-v="COLLECT">COLLECT</button><button type="button" data-v="PREPAID">PREPAID</button></div>
-        <label style="margin-top:12px">¿De cuánto es el flete? *</label>
-        <div class="cl"><select data-p="currency" style="flex:0 0 96px"><option>USD</option><option>EUR</option><option>DOP</option></select><input data-p="amount" type="number" step="any" min="0" placeholder="0.00"></div>
         <label style="margin-top:12px">Pagadero en</label>
         <input data-p="payableAt" placeholder="DESTINATION u ORIGIN">
-        <small class="hint">Condición y monto son obligatorios para descargar.</small>
+        <label style="margin-top:12px">Moneda</label>
+        <select data-p="currency"><option>USD</option><option>EUR</option><option>DOP</option></select>
+        <small class="hint">Sin monto: el House BL solo indica la condición del flete.</small>
       </div>
       <button class="btn" id="blPdf">Descargar PDF</button>
       <button class="btn or" id="blSave">Guardar en historial</button>

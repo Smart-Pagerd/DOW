@@ -5,7 +5,7 @@ const blBlank=()=>({id:null,blNo:'',booking:'---',exportRefs:'',forwarder:BL_FOR
   shipper:'',consignee:'',alsoNotify:'',notify:BL_NOTIFY,placeDate:'',originals:'',
   carrierBooking:'',carrierBl:'',masterRef:'',preCarriage:'',placeReceipt:'',vessel:'',voyage:'',pol:'',pod:'',placeDelivery:'',finalDest:'',moveType:'',
   marks:'',packages:'',gw:'',cbm:'',goods:'',
-  terms:'',amount:'',currency:'USD',payableAt:'',date:''});
+  terms:'',currency:'USD',payableAt:'',date:''});
 
 /* ---- lectura del BL de la naviera (cuadrícula de texto de PDF) ---- */
 function blParse(grid){
@@ -16,7 +16,7 @@ function blParse(grid){
     booking:/^Booking\s*No/i,bl:/^B\/L\s*No/i,pre:/Pre-?Carriage/i,receipt:/Place\s+of\s+Receipt/i,
     pol:/^Port\s+of\s+Loading/i,pod:/^Port\s+of\s+Discharge/i,delivery:/Place\s+of\s+Delivery/i,
     vessel:/^Vessel\b/i,voyage:/^Voyage/i,issue:/^Place\s+and\s+date\s+of\s+issue/i,shipped:/^Shipped\s+on\s+Board/i,
-    marks:/^Marks\s*&?\s*Nos/i,qty:/^Quantity/i,desc:/^Description\s+of\s+Goods/i,gw:/^Gross\s+Weight/i,meas:/^Measurement/i,
+    marks:/^(?:Marks\s*&?\s*(?:Nos|Numbers)|Container\s*No\.?\s*&?\s*Seal)/i,qty:/^(?:Quantity|No\.?\s*of\s*(?:Containers|Packages))/i,desc:/^Description\s+of\s+(?:Goods|Packages)/i,gw:/^Gross\s*Weight/i,meas:/^Measurement/i,
     parts:/^PARTICULARS/i,total:/^Total\s+Number/i,freight:/^Freight\s*&\s*Charges/i,
     other:/^(?:Ex\.?\s*Rate|Prepaid\s+at|Payable\s+at|Revenue\s+Tons|Total\s+Prepaid|No\.\s*of\s+Original)/i};
   const isLabel=c=>Object.keys(LB).some(k=>LB[k].test(c.v));
@@ -55,12 +55,15 @@ function blParse(grid){
   const hm=find(LB.marks),hq=find(LB.qty),hd=find(LB.desc),hg=find(LB.gw),hx=find(LB.meas);
   out.marks=[];out.qty='';out.desc=[];out.gw='';out.cbm='';
   if(hm&&hq&&hd&&hg&&hx){
-    const endRow=(find(LB.total)||find(LB.freight)||{r:hm.r+60}).r,b1=hq.c-6,b2=(hq.c+hd.c)/2,b3=hg.c-15,b4=hx.c-10;
+    const ends=cells.filter(c=>c.r>hm.r&&(LB.total.test(c.v)||LB.freight.test(c.v)||/^(?:SAY\s*:|Freight\s+Charges|Received\s+by|Signed\s+for)/i.test(c.v))).map(c=>c.r);
+    const endRow=ends.length?Math.min(...ends):hm.r+60,b1=hq.c-6,b2=(hq.c+hd.c)/2,b3=hg.c-15,b4=hx.c-10;
+    const SKIP=/^(?:COPY|ORIGINAL|DRAFT|MARKS\s*&\s*NUMBERS|OR\s+PACKAGES|\(\s*KGS\s*\)|\(\s*CBM\s*\))$/i;
     for(let r=hm.r+1;r<endRow;r++){
       const row=cells.filter(x=>x.r===r).sort((a,b)=>a.c-b.c);
       row.forEach(c=>{
+        if(SKIP.test(c.v))return;
         if(c.c<b1)out.marks.push(c.v);
-        else if(c.c<b2){if(!out.qty)out.qty=c.v}
+        else if(c.c<b2)out.qty=(out.qty?out.qty+' ':'')+c.v;
         else if(c.c<b3)out.desc.push(c.v);
         else if(c.c<b4){if(!out.gw)out.gw=c.v}
         else if(!out.cbm)out.cbm=c.v;
@@ -104,13 +107,19 @@ function blBuild(p){
   B.finalDest=pdl?(dr&&!/DOMINICAN/.test(pdl)?pdl+', DOMINICAN REPUBLIC':pdl):'';
   const desc=p.desc.slice(),mv=desc.join(' ').match(/\b(CY|CFS)\s*[-\/]\s*(CY|CFS)\b/i);
   B.moveType=mv?mv[1].toUpperCase()+'-'+mv[2].toUpperCase():'';
-  /* contenedor: "MSMU7373640/FJ29916902/40HQ/864CARTONS/..." */
-  const cl=p.marks.find(l=>/\b[A-Z]{4}\d{7}\b.*\//.test(l))||'';
-  const cs=cl.match(/\/(\d{2})\s*'?\s*(HQ|HC|GP|DC|OT|FR|RF)\b/i);
+  /* contenedores: cada línea "FDCU0045068/FX51894609/40'HQ/20 PACKAGES/..." (suelen venir atravesadas) */
+  const CRE=/\b[A-Z]{4}\d{7}\b[^\/]*\/[^\/]*\/(\d{2})\s*'?\s*(HQ|HC|GP|DC|OT|FR|RF)\b/i,groups={};
+  let nCont=0;
+  p.marks.forEach(l=>{const m=l.match(CRE);if(m){const k=m[1]+"'"+m[2].toUpperCase();groups[k]=(groups[k]||0)+1;nCont++}});
+  const isHdr=l=>/SHIPPER'?S\s+LOAD/i.test(l)||/^\(\d+\s*X\s*\d+'?\s*\w+\)\s*CONTAINERS?\s*S\.?T\.?C/i.test(l);
+  const hdrOld=desc.filter(isHdr).map(blUp);
+  const goods=desc.filter(l=>!isHdr(l)&&!/^(?:CY|CFS)\s*[-\/]\s*(?:CY|CFS)$/i.test(l)&&!/^\d+\s*'?\s*(?:HQ|HC|GP|DC|OT|FR|RF)\s*\*\s*\d+$/i.test(l)).map(blUp);
   const cn=desc.join(' ').match(/(\d+)\s*'?\s*(?:HQ|HC|GP|DC|OT|FR|RF)\s*\*\s*(\d+)/i);
-  const goods=desc.filter(l=>!/^(?:CY|CFS)\s*[-\/]\s*(?:CY|CFS)$/i.test(l)&&!/^\d+\s*'?\s*(?:HQ|HC|GP|DC|OT|FR|RF)\s*\*\s*\d+$/i.test(l)).map(blUp);
   const g=["SHIPPER'S LOAD,COUNT & SEAL"];
-  if(cs)g.push(`(${cn?cn[2]:1}X${cs[1]}'${cs[2].toUpperCase()}) CONTAINER S.T.C.`);
+  if(nCont){
+    g.push('('+Object.keys(groups).map(k=>groups[k]+'X'+k).join(' + ')+') '+(nCont>1?'CONTAINERS':'CONTAINER')+' S.T.C.');
+  }else if(hdrOld.length>1){g.length=0;hdrOld.forEach(l=>g.push(l))}
+  else if(cn){const cs=p.marks.join(' ').match(/(\d{2})\s*'?\s*(HQ|HC|GP|DC|OT|FR|RF)\b/i);if(cs)g.push(`(${cn[2]}X${cs[1]}'${cs[2].toUpperCase()}) CONTAINER S.T.C.`)}
   g.push('');
   B.goods=g.concat(goods).concat(p.say?['',blUp(p.say).replace(/^SAY\s*:\s*/,'SAY: ')]:[]).join('\n');
   /* una palabra larga que la naviera partió en dos renglones se vuelve a unir (ej. ...CARE + LC) */
@@ -130,10 +139,6 @@ function blFromPages(pages){return blBuild(blParse(siPdfGrid(pages,1.5)))}
 /* ---- valores que se escriben en el PDF ---- */
 const BL_MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 function blDateTxt(iso){const p=String(iso||'').split('-').map(Number);return p.length===3&&p[1]?`${BL_MON[p[1]-1]} ${p[2]}, ${p[0]}`:''}
-function blAmount(B){
-  const n=parseFloat(B.amount);if(isNaN(n))return '';
-  return `${B.currency||'USD'} ${n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
-}
 function blValues(B){
   const place=(B.placeDate||'').trim()||('SANTO DOMINGO, D.R.'+(B.date?'\n'+blDateTxt(B.date):''));
   const vv=[B.vessel,B.voyage].map(s=>String(s||'').trim()).filter(Boolean).join(' / ');
@@ -144,7 +149,7 @@ function blValues(B){
     master_bl:B.masterRef,pre_carriage:B.preCarriage,place_receipt:B.placeReceipt,vessel_voyage:vv,port_loading:B.pol,
     port_discharge:B.pod,place_delivery:B.placeDelivery,final_destination:B.finalDest,move_type:B.moveType,
     container_marks:B.marks,packages:B.packages,goods_description:B.goods,gross_weight:B.gw,measurement:B.cbm,
-    freight_charges:[terms,blAmount(B)].filter(Boolean).join('\n'),freight_payable_at:B.payableAt,
+    freight_charges:terms,freight_payable_at:B.payableAt,
     payment_terms:B.terms,currency:B.currency
   };
 }
@@ -245,6 +250,7 @@ function blNextNo(){
 }
 function blStart(B){
   BLS=B||blBlank();blEditId=null;BLS.date=today();BLS.blNo=BLS.blNo||blNextNo();
+  if(!BLS.terms){BLS.terms='COLLECT';BLS.payableAt='DESTINATION'}
   $('#blEditor').classList.add('on');blRender();
   $('#blEditor').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -270,20 +276,14 @@ async function blHandle(file){
     const B=blFromPages(pages);
     st[1].className='st done';st[2].classList.add('act');await siWait(350);
     st[2].className='st done';blStart(B);
-    toast(B.shipper||B.consignee?'Escribe el flete, revisa los datos y descarga':'No reconocí este BL; llena los datos a mano');
+    toast(B.shipper||B.consignee?'Revisa los datos y descarga el House BL':'No reconocí este BL; llena los datos a mano');
     setTimeout(()=>$('#blSteps').classList.remove('on'),1500);
   }catch(e){console.error(e);toast(e.message||'No pude leer el BL');st.forEach(s=>s.className='st')}
   blBusy=false;
 }
 function blOk(){
-  const m=[];
-  if(!BLS.terms)m.push('condición del flete (Collect o Prepaid)');
-  if(BLS.amount===''||isNaN(parseFloat(BLS.amount)))m.push('monto del flete');
-  if(!BLS.blNo)m.push('B/L No.');
-  if(!m.length)return true;
-  toast('Falta: '+m.join(', '));
-  $('#blFreight').scrollIntoView({behavior:'smooth',block:'center'});
-  $('#blFreight').classList.add('err');setTimeout(()=>$('#blFreight').classList.remove('err'),900);
+  if(BLS.blNo)return true;
+  toast('Falta el B/L No.');
   return false;
 }
 async function blDownload(B){
