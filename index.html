@@ -3,18 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DOWIE · Cotizaciones</title>
+<title>DOWIE · Operaciones y documentos</title>
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div class="logo"><img src="logo.png" alt="DOWIE"></div>
-  <nav><button id="tNew" class="on">Cotizaciones</button><button id="tCat">Catálogo <span id="cnt">0</span></button><button id="tSI">Shipping Instruction</button><button id="tCE">Confirmación de zarpe</button><button id="tBL">House BL</button></nav>
+<header class="app">
+  <div class="in">
+    <button class="brand" data-go="hub" title="Inicio"><img src="logo.png" alt="DOWIE"></button>
+    <nav>
+      <button data-go="hub" data-nav="hub">Crear documento</button>
+      <button data-go="ops" data-nav="ops">Buscar documentos</button>
+    </nav>
+  </div>
 </header>
+<div class="wrap">
 
-<section id="vNew">
+<section id="vHub" class="view on">
+  <div class="pagehead"><h1>Crear documento</h1><p class="sub">¿Qué documento quieres crear? Elige una opción para empezar.</p></div>
+  <div class="opbanner" id="hubOp" style="display:none"></div>
+  <div class="hub">
+    <button class="hcard" data-go="new">
+      <span class="hic"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
+      <b>Cotización</b><small>Sube la cotización del proveedor y genera la cotización DOWIE.</small><span class="go">Crear →</span>
+    </button>
+    <button class="hcard" data-go="si">
+      <span class="hic"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/></svg></span>
+      <b>Shipping Instruction</b><small>Créalo desde un Packing List o una factura comercial, en PDF o Excel.</small><span class="go">Crear →</span>
+    </button>
+    <button class="hcard" data-go="ce">
+      <span class="hic"><svg viewBox="0 0 24 24"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="M22 4 12 14l-3-3"/></svg></span>
+      <b>Confirmación de zarpe</b><small>Aviso para el cliente con ETD y ETA, listo para enviar.</small><span class="go">Crear →</span>
+    </button>
+    <button class="hcard" data-go="bl">
+      <span class="hic"><svg viewBox="0 0 24 24"><path d="M4 3h16v18l-3-2-3 2-2-2-3 2-3-2-2 2z"/><path d="M8 8h8M8 12h8"/></svg></span>
+      <b>House BL</b><small>Genera el House BL de DOWIE a partir del BL de la naviera.</small><span class="go">Crear →</span>
+    </button>
+  </div>
+  <p class="hubnote"><button class="lnk" data-go="cat">Ver el catálogo de cotizaciones guardadas</button></p>
+</section>
+
+<section id="vOps" class="view">
+  <div class="pagehead row">
+    <div><h1>Buscar documentos</h1><p class="sub">Operaciones en curso y todos sus documentos. Haz clic en el ID de una operación para ver sus archivos.</p></div>
+    <button class="btn" id="opsNew">+ Nueva operación</button>
+  </div>
+  <div class="card" id="opNewPanel">
+    <h3>Nueva operación</h3>
+    <div class="g4">
+      <div><label>ID de la operación *</label><input id="opNewId" placeholder="Ej. 94034"></div>
+      <div><label>Cliente</label><input id="opNewCliente" list="opClientList"></div>
+      <div><label>Tipo</label><select id="opNewTipo"><option>Importación</option><option>Exportación</option></select></div>
+      <div><label>Servicio</label><select id="opNewServicio"><option></option><option>LCL</option><option>FCL</option><option>Aéreo</option></select></div>
+    </div>
+    <div class="actions"><button class="btn" id="opNewGo">Crear operación</button><button class="btn gh" id="opNewCancel">Cancelar</button></div>
+  </div>
+  <div class="toolbar">
+    <div class="search"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3"/></svg><input id="opsSearch" placeholder="Buscar por ID, cliente, referencia o nombre de documento"></div>
+    <select id="opsEstado"></select>
+    <span class="muted" id="opsCount"></span>
+  </div>
+  <div class="tblwrap"><table class="ops"><colgroup id="opsCols"></colgroup><thead id="opsHead"></thead><tbody id="opsBody"></tbody></table></div>
+  <datalist id="opClientList"></datalist>
+</section>
+
+<section id="vOp" class="view">
+  <div class="crumb"><button class="lnk" data-go="ops">Buscar documentos</button><span class="sep">›</span><span id="opCrumb">Operación</span></div>
+  <div class="pagehead row">
+    <div class="ttl"><h1 id="opTitle">Operación</h1><span class="badge" id="opStatus"></span></div>
+    <div class="acts"><button class="btn" id="opCreateDoc">Crear documento para esta operación</button><button class="btn gh danger" id="opDelete">Eliminar operación</button></div>
+  </div>
+  <div class="card"><h3>Datos de la operación</h3><div class="g4 si" id="opFields"></div></div>
+  <div class="card docs">
+    <div class="dhead"><h3>Documentos <span class="cntb" id="opDocCount">0</span></h3></div>
+    <div class="drop" id="opUp"><b>Arrastra los documentos aquí o haz clic para subirlos</b><small>Facturas, packing lists, BL, cotizaciones o cualquier archivo (máx. 50 MB cada uno)</small></div>
+    <input type="file" id="opFile" multiple hidden>
+    <div class="chips" id="opDocChips"></div>
+    <div id="opDocList"></div>
+  </div>
+  <datalist id="opClientList2"></datalist>
+</section>
+
+<section id="vNew" class="view">
+  <div class="crumb"><button class="lnk" data-go="hub">Crear documento</button><span class="sep">›</span><span>Cotización</span><span class="opchip"></span></div>
+  <div class="subnav"><button data-go="new">Nueva cotización</button><button data-go="cat">Catálogo <span class="cnt">0</span></button></div>
   <h1>Nueva cotización</h1>
   <p class="sub">Sube la cotización del proveedor (Neutral Logistics o Pier 17) para generar la de DOWIE.</p>
   <div class="card draft" id="draftBar" style="display:none"></div>
@@ -59,13 +133,16 @@
   </div>
 </section>
 
-<section id="vCat" class="cat">
-  <h1>Catálogo</h1>
+<section id="vCat" class="view">
+  <div class="crumb"><button class="lnk" data-go="hub">Crear documento</button><span class="sep">›</span><span>Cotización</span><span class="opchip"></span></div>
+  <div class="subnav"><button data-go="new">Nueva cotización</button><button data-go="cat">Catálogo <span class="cnt">0</span></button></div>
+  <h1>Catálogo de cotizaciones</h1>
   <p class="sub">Cotizaciones DOWIE guardadas.</p>
   <div class="bar"><input id="q" placeholder="Buscar por número o cliente"><button class="btn gh" id="exp">Exportar</button><button class="btn gh" id="imp">Importar</button><input type="file" id="impf" accept=".json" hidden></div>
   <div id="list"></div>
 </section>
-<section id="vSI" class="cat">
+<section id="vSI" class="view">
+  <div class="crumb"><button class="lnk" data-go="hub">Crear documento</button><span class="sep">›</span><span>Shipping Instruction</span><span class="opchip"></span></div>
   <h1>Shipping Instruction</h1>
   <p class="sub">Sube el Packing List (Excel o PDF) y se genera el Shipping Instruction en PDF o Excel.</p>
   <div class="card">
@@ -86,7 +163,8 @@
   <h3 style="margin:26px 0 12px">Historial</h3>
   <div id="siList"></div>
 </section>
-<section id="vCE" class="cat">
+<section id="vCE" class="view">
+  <div class="crumb"><button class="lnk" data-go="hub">Crear documento</button><span class="sep">›</span><span>Confirmación de zarpe</span><span class="opchip"></span></div>
   <h1>Confirmación de zarpe</h1>
   <p class="sub">Completa los datos del zarpe y genera el aviso para el cliente.</p>
   <div class="ce">
@@ -112,7 +190,8 @@
     <div class="card"><canvas id="ceCv" width="1240" height="1240"></canvas></div>
   </div>
 </section>
-<section id="vBL" class="cat">
+<section id="vBL" class="view">
+  <div class="crumb"><button class="lnk" data-go="hub">Crear documento</button><span class="sep">›</span><span>House BL</span><span class="opchip"></span></div>
   <h1>House BL</h1>
   <p class="sub">Sube el BL de la naviera (PDF) y se genera el House BL de DOWIE con todos los datos.</p>
   <div class="card">
@@ -143,11 +222,12 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="logo.js?v=6"></script>
-<script src="config.js?v=6"></script>
-<script src="app.js?v=6"></script>
-<script src="si.js?v=6"></script>
-<script src="ce.js?v=6"></script>
-<script src="bl.js?v=6"></script>
+<script src="logo.js?v=7"></script>
+<script src="config.js?v=7"></script>
+<script src="app.js?v=7"></script>
+<script src="si.js?v=7"></script>
+<script src="ce.js?v=7"></script>
+<script src="bl.js?v=7"></script>
+<script src="ops.js?v=7"></script>
 </body>
 </html>

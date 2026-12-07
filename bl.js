@@ -355,4 +355,4 @@ function blBind(){
   });
 }
 function blOpen(){if(!blLoaded){blLoaded=true;blBuildForm();blBind();BLS.date=today();blRender()}blLoad()}
-$('#tBL').onclick=()=>{tab(4);blOpen()};
+OPEN.bl=()=>blOpen();

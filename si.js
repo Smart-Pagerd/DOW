@@ -474,7 +474,7 @@ function siPdf(S){
   return doc;
 }
 const siB64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer};
-function siSave(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+function siSave(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);if(typeof opsAutoAttach==='function')opsAutoAttach(blob,name)}
 async function siXlsx(S,name){
   await need('exceljs');await need('siassets');
   const wb=new ExcelJS.Workbook();await wb.xlsx.load(siB64(SI_TEMPLATE));
@@ -599,7 +599,7 @@ async function siHandle(file){
 }
 const siOk=()=>{if(S.svc)return true;toast('Selecciona si es LCL o FCL');$('#siSvc').classList.add('err');$('#siSvc').scrollIntoView({behavior:'smooth',block:'center'});return false};
 const siName=(d,ext)=>'Shipping_Instruction_'+((d.cnee&&d.cnee.name)||'DOWIE').replace(/[^\w]+/g,'_')+'.'+ext;
-async function siDoPdf(d){try{await need('jspdf');await need('siassets');siPdf(d).save(siName(d,'pdf'));toast('PDF descargado')}catch(e){console.error(e);toast(e.message||'No se pudo generar el PDF')}}
+async function siDoPdf(d){try{await need('jspdf');await need('siassets');siSave(siPdf(d).output('blob'),siName(d,'pdf'));toast('PDF descargado')}catch(e){console.error(e);toast(e.message||'No se pudo generar el PDF')}}
 async function siDoXls(d){try{await siXlsx(d,siName(d,'xlsx'));toast('Excel descargado')}catch(e){console.error(e);toast(e.message||'No se pudo generar el Excel')}}
 
 /* ---- almacenamiento (Supabase o navegador) ---- */
@@ -697,3 +697,5 @@ async function clientsInit(){
   }catch(e){}
 }
 clientsInit();
+
+OPEN.si=()=>siOpen();

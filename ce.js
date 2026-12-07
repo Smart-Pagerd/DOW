@@ -163,7 +163,7 @@ function ceBind(){
       const cv=$('#ceCv'),pw=595.28,ph=pw*cv.height/cv.width;
       const doc=new window.jspdf.jsPDF({unit:'pt',format:[pw,ph],orientation:ph>pw?'p':'l'});
       doc.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',0,0,pw,ph);
-      doc.save(ceName('pdf'));toast('PDF descargado');
+      siSave(doc.output('blob'),ceName('pdf'));toast('PDF descargado');
     }catch(e){toast(e.message||'No se pudo generar el PDF')}
   };
   $('#ceCopy').onclick=async()=>{
@@ -185,4 +185,4 @@ function ceBind(){
 }
 let ceLoaded=false;
 function ceOpen(){if(!ceLoaded){ceLoaded=true;ceBind();ceClients();ceReadForm()}ceRender()}
-$('#tCE').onclick=()=>{tab(3);ceOpen()};
+OPEN.ce=()=>ceOpen();

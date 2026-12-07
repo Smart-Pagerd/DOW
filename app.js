@@ -26,12 +26,33 @@ let Q=null,editId=null,catalog=[],busy=false;
 /* ---------- UI helpers ---------- */
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200)}
 function count(el,to){const from=parseFloat(el.dataset.v||0);el.dataset.v=to;if(matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=fmt(to);return}const t0=performance.now();(function s(t){const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(s)})(t0)}
-const TABV=['vNew','vCat','vSI','vCE','vBL'],TABB=['tNew','tCat','tSI','tCE','tBL'];
-function tab(n){
-  TABV.forEach((id,i)=>{const e=$('#'+id);if(i===0)e.style.display=n===0?'':'none';else e.classList.toggle('on',i===n)});
-  TABB.forEach((id,i)=>$('#'+id).classList.toggle('on',i===n));
+/* ---- navegación: Crear documento / Buscar documentos ---- */
+const VIEWS={hub:'vHub',new:'vNew',cat:'vCat',si:'vSI',ce:'vCE',bl:'vBL',ops:'vOps',op:'vOp'};
+const OPEN={};
+let lastHash='';
+function show(name,arg){
+  if(!VIEWS[name])name='hub';
+  Object.keys(VIEWS).forEach(k=>$('#'+VIEWS[k]).classList.toggle('on',k===name));
+  const grp=(name==='ops'||name==='op')?'ops':'hub';
+  document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===grp));
+  document.body.classList.toggle('wide',name==='ops');
+  document.querySelectorAll('.subnav [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
+  if(typeof opsCtx==='function')opsCtx();
+  window.scrollTo(0,0);
+  if(OPEN[name])OPEN[name](arg);
 }
-$('#tNew').onclick=()=>tab(0);$('#tCat').onclick=()=>{tab(1);refresh()};$('#tSI').onclick=()=>{tab(2);siOpen()};
+function go(name,arg){
+  const h='#'+name+(arg?'/'+encodeURIComponent(arg):'');
+  show(name,arg);
+  if(location.hash!==h){lastHash=h;location.hash=h}
+}
+function route(){
+  const p=location.hash.replace(/^#/,'').split('/');
+  show(p[0]||'hub',p[1]?decodeURIComponent(p[1]):undefined);
+}
+window.addEventListener('hashchange',()=>{if(location.hash===lastHash){lastHash='';return}route()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t){e.preventDefault();go(t.dataset.go,t.dataset.arg)}});
+document.addEventListener('DOMContentLoaded',route);
 
 /* ---------- PDF reading ---------- */
 async function readPdf(file){
@@ -194,7 +215,7 @@ function makePdf(q){
   return doc;
 }
 async function download(q){
-  try{await need('jspdf');const doc=makePdf(q);doc.save('Cotizacion_'+(q.number||'DOWIE').replace(/[^\w-]/g,'')+'.pdf');toast('PDF descargado')}catch(e){toast(e.message||'No se pudo generar el PDF')}
+  try{await need('jspdf');const doc=makePdf(q);siSave(doc.output('blob'),'Cotizacion_'+(q.number||'DOWIE').replace(/[^\w-]/g,'')+'.pdf');toast('PDF descargado')}catch(e){toast(e.message||'No se pudo generar el PDF')}
 }
 $('#bPdf').onclick=()=>Q&&download(Q);
 
@@ -225,7 +246,7 @@ async function save(){
 }
 $('#bSave').onclick=save;
 function renderCat(){
-  $('#cnt').textContent=catalog.length;
+  document.querySelectorAll('.cnt').forEach(e=>e.textContent=catalog.length);
   const f=($('#q').value||'').toLowerCase(),a=catalog.filter(c=>(c.number+' '+c.bill).toLowerCase().includes(f)).sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));
   $('#list').innerHTML=a.length?a.map((c,i)=>`<div class="card item" style="animation-delay:${i*50}ms" data-id="${esc(c.id)}"><div><b>${esc(c.number)}</b><small>${esc(c.bill||'Sin cliente')} · ${esc(dmy(c.date))}${c.origRef?' · Ref. '+esc(c.origRef):''}</small></div>
     <div style="text-align:right"><b>${fmt(c.total)}</b><small>original ${fmt(c.origTotal)}</small></div>
@@ -235,8 +256,8 @@ $('#q').oninput=renderCat;
 $('#list').addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const c=catalog.find(x=>x.id===b.closest('.item').dataset.id);if(!c)return;
   if(b.dataset.a==='pdf')download(c);
-  if(b.dataset.a==='edit'){tab(0);startQuote(null,c)}
-  if(b.dataset.a==='dup'){tab(0);startQuote(null,c,true);toast('Copia lista; revisa y guarda')}
+  if(b.dataset.a==='edit'){go('new');startQuote(null,c)}
+  if(b.dataset.a==='dup'){go('new');startQuote(null,c,true);toast('Copia lista; revisa y guarda')}
   if(b.dataset.a==='del'){
     if(!b.dataset.sure){b.dataset.sure=1;b.textContent='¿Seguro?';setTimeout(()=>{b.dataset.sure='';b.textContent='Eliminar'},3000);return}
     try{if(REMOTE)await sbDel(c.id);catalog=catalog.filter(x=>x!==c);lsSave();renderCat();toast('Cotización eliminada')}catch(er){toast('No se pudo eliminar')}
@@ -287,3 +308,5 @@ function clearDraft(){clearTimeout(saveDraft.t);try{localStorage.removeItem(DK)}
   $('#drRec').onclick=()=>{startQuote(null,d.Q);Q.src=d.Q.src||Q.src;editId=d.editId||null};
   $('#drDel').onclick=()=>{clearDraft();$('#draftBar').style.display='none'};
 })();
+
+OPEN.cat=()=>refresh();

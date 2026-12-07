@@ -18,6 +18,8 @@ Página estática (HTML + CSS + JavaScript, sin frameworks ni build).
 - `app.js`: lectura del PDF, cálculo de precio, generación del PDF y catálogo
 - `ce.js`: Confirmación de zarpe
 - `bl.js` / `bl-assets.js`: House BL
+- `ops.js`: operaciones y documentos
+- `supabase-operaciones.sql`: tablas `operaciones` y `documentos` + almacenamiento
 - `supabase-bl.sql`: tabla `house_bls`
 - `si.js` / `si-assets.js`: Shipping Instruction (lógica, logo y plantilla de Excel)
 - `supabase-shipping.sql`: tablas `clientes` y `shipping_instructions`
@@ -53,6 +55,14 @@ Pestaña nueva: se sube el BL de la naviera (PDF con texto) y se genera el House
 formato oficial incrustado en `bl-assets.js` (página 1 rellenada y página 2 con los términos y condiciones).
 Notify party va con los datos de DOWIE. Muestra la condición del flete, sin monto (si es PREPAID cambia la banda
 naranja). El historial se guarda en Supabase: ejecutar `supabase-bl.sql` una vez.
+
+## Navegación
+- **Crear documento**: elige el documento (Cotización, Shipping Instruction, Confirmación de zarpe o House BL) y abre su página.
+- **Buscar documentos**: tabla tipo Excel de operaciones. Al hacer clic en el ID se abre la operación con todos sus documentos
+  (se pueden subir varios archivos, buscar por nombre y filtrar por tipo). Desde la operación, «Crear documento para esta
+  operación» hace que lo que se descargue se guarde también en ella.
+- Para activar la nube: ejecutar `supabase-operaciones.sql` una vez (tablas `operaciones` y `documentos` y el bucket `documentos`).
+  Sin eso, todo se guarda solo en el navegador.
 
 ## Ajustar el precio
 La función `ratioFor` en `app.js` define cuánto se reduce el monto original
