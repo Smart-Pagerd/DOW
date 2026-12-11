@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <header class="app">
@@ -47,26 +47,28 @@
 
 <section id="vOps" class="view">
   <div class="pagehead row">
-    <div><h1>Buscar documentos</h1><p class="sub">Operaciones en curso y todos sus documentos. Haz clic en el ID de una operación para ver sus archivos.</p></div>
-    <button class="btn" id="opsNew">+ Nueva operación</button>
+    <div><h1>Buscar documentos</h1><p class="sub">Operaciones en curso y todos sus documentos. Haz clic en la referencia de una operación para ver sus archivos.</p></div>
+    <div class="acts"><button class="btn gh" id="opsImport">Importar desde Excel</button><button class="btn" id="opsNew">+ Nueva operación</button></div>
+    <input type="file" id="opImpFile" accept=".xlsx,.xls,.ods,.csv" hidden>
   </div>
+  <div class="opbanner" id="opsSeedBar" style="display:none"><span id="opsSeedTxt"></span><button class="btn sm" id="opsSeedGo" type="button">Cargar operaciones</button></div>
   <div class="card" id="opNewPanel">
     <h3>Nueva operación</h3>
     <div class="g4">
-      <div><label>ID de la operación *</label><input id="opNewId" placeholder="Ej. 94034"></div>
+      <div><label>Referencia interna *</label><input id="opNewId" placeholder="Ej. DOW-000042"></div>
       <div><label>Cliente</label><input id="opNewCliente" list="opClientList"></div>
-      <div><label>Tipo</label><select id="opNewTipo"><option>Importación</option><option>Exportación</option></select></div>
-      <div><label>Servicio</label><select id="opNewServicio"><option></option><option>LCL</option><option>FCL</option><option>Aéreo</option></select></div>
+      <div><label>Referencia proveedor</label><input id="opNewRefProv" placeholder="Ej. 94034"></div>
+      <div><label>Modalidad</label><select id="opNewModalidad"></select></div>
     </div>
     <div class="actions"><button class="btn" id="opNewGo">Crear operación</button><button class="btn gh" id="opNewCancel">Cancelar</button></div>
   </div>
   <div class="toolbar">
-    <div class="search"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3"/></svg><input id="opsSearch" placeholder="Buscar por ID, cliente, referencia o nombre de documento"></div>
+    <div class="search"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3"/></svg><input id="opsSearch" placeholder="Buscar por referencia, cliente, BL o nombre de documento"></div>
     <select id="opsEstado"></select>
-    <span class="muted" id="opsCount"></span>
+    <div class="sortbox"><label>Ordenar por</label><select id="opsSort"></select><button class="btn gh sm" id="opsDir" type="button"></button></div>
   </div>
   <div class="tblwrap"><table class="ops"><colgroup id="opsCols"></colgroup><thead id="opsHead"></thead><tbody id="opsBody"></tbody></table></div>
-  <datalist id="opClientList"></datalist>
+  <datalist id="opClientList"></datalist><datalist id="opRespList"></datalist>
 </section>
 
 <section id="vOp" class="view">
@@ -75,7 +77,9 @@
     <div class="ttl"><h1 id="opTitle">Operación</h1><span class="badge" id="opStatus"></span></div>
     <div class="acts"><button class="btn" id="opCreateDoc">Crear documento para esta operación</button><button class="btn gh danger" id="opDelete">Eliminar operación</button></div>
   </div>
-  <div class="card"><h3>Datos de la operación</h3><div class="g4 si" id="opFields"></div></div>
+  <div class="card"><h3>Datos de la operación</h3>
+    <div class="rename"><label>Referencia interna (ID de la operación)</label><div class="cl"><input id="opRename"><button class="btn gh" id="opRenameBtn" type="button">Cambiar referencia</button></div><small class="muted">Al cambiarla, todos los documentos de la operación pasan a la nueva referencia.</small></div>
+    <div class="g4 si" id="opFields"></div></div>
   <div class="card docs">
     <div class="dhead"><h3>Documentos <span class="cntb" id="opDocCount">0</span></h3></div>
     <div class="drop" id="opUp"><b>Arrastra los documentos aquí o haz clic para subirlos</b><small>Facturas, packing lists, BL, cotizaciones o cualquier archivo (máx. 50 MB cada uno)</small></div>
@@ -220,14 +224,23 @@
   <div id="blList"></div>
 </section>
 </div>
+
+<div class="modal" id="impModal">
+  <div class="mbox">
+    <div class="mhead"><h3 id="impTitle">Importar operaciones</h3><button class="x" id="impClose" title="Cerrar">✕</button></div>
+    <div class="mbody" id="impBody"></div>
+    <div class="mfoot"><span class="muted" id="impSummary"></span><div class="mbtn"><button class="btn gh" id="impCancel">Cancelar</button><button class="btn" id="impGo">Importar</button></div></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
-<script src="logo.js?v=7"></script>
-<script src="config.js?v=7"></script>
-<script src="app.js?v=7"></script>
-<script src="si.js?v=7"></script>
-<script src="ce.js?v=7"></script>
-<script src="bl.js?v=7"></script>
-<script src="ops.js?v=7"></script>
+<script src="logo.js?v=8"></script>
+<script src="config.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script src="si.js?v=8"></script>
+<script src="ce.js?v=8"></script>
+<script src="bl.js?v=8"></script>
+<script src="ops-seed.js?v=8"></script>
+<script src="ops.js?v=8"></script>
 </body>
 </html>

@@ -152,13 +152,15 @@ textarea{resize:vertical;min-height:58px}
 .toolbar .muted{margin-left:auto}
 .tblwrap{background:#fff;border:1px solid var(--ln);border-radius:12px;box-shadow:var(--sh);overflow:auto;max-height:calc(100vh - 290px)}
 table.ops{border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:100%;font-size:13px}
-table.ops th{position:sticky;top:0;z-index:2;background:#f8fafc;text-align:left;padding:11px 12px;font:600 11px inherit;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);border-bottom:1px solid var(--ln);border-right:1px solid #eef2f7;cursor:pointer;white-space:nowrap;user-select:none}
+table.ops th{position:sticky;top:0;z-index:2;background:#f8fafc;text-align:left;padding:9px 12px;font:600 10.5px/1.25 inherit;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);border-bottom:1px solid var(--ln);border-right:1px solid #eef2f7;cursor:pointer;white-space:normal;overflow:hidden;vertical-align:middle;user-select:none}
 table.ops th:hover{color:var(--tx)}
 table.ops td{padding:0;border-bottom:1px solid #eef2f7;border-right:1px solid #f1f5f9;height:42px;background:#fff}
 table.ops tr:hover td{background:#fafcff}
-table.ops td input,table.ops td select{border:0;border-radius:0;background:transparent;padding:0 12px;height:41px;box-shadow:none;font-size:13px}
+table.ops td input,table.ops td select{border:0!important;outline:0;border-radius:0;background:transparent;padding:0 12px;height:41px;box-shadow:none;font-size:13px;text-overflow:ellipsis}
+table.ops td select{-webkit-appearance:none;appearance:none;padding-right:28px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center}
 table.ops td input:focus,table.ops td select:focus{background:#fff;box-shadow:inset 0 0 0 2px var(--bl)}
-table.ops td.id{padding:0 12px;white-space:nowrap;font-weight:650;position:sticky;left:0;z-index:1;box-shadow:1px 0 0 var(--ln)}
+table.ops td.id{padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650;position:sticky;left:0;z-index:1;box-shadow:1px 0 0 var(--ln)}
+table.ops td.id a{display:block;overflow:hidden;text-overflow:ellipsis}
 table.ops th:first-child{position:sticky;left:0;z-index:3;box-shadow:1px 0 0 var(--ln)}
 table.ops td select.est{max-width:calc(100% - 16px)}
 table.ops td.id a{color:var(--bl);cursor:pointer;text-decoration:none}table.ops td.id a:hover{text-decoration:underline}
@@ -169,7 +171,7 @@ table.ops td.empty{height:auto;padding:46px}
 .loc{color:var(--or);font-size:11px;margin-left:6px}
 table.ops td select.est{margin:6px 8px;height:28px;width:auto;min-width:150px;border-radius:999px;padding:0 12px;font-weight:600;font-size:12px}
 table.ops td select.est:focus{box-shadow:0 0 0 2px var(--bl)}
-.e0{background:#fff4e3;color:#9a5b00}.e1{background:#e6f0fd;color:#1b5fb8}.e2{background:#ece9fd;color:#4b3bb5}.e3{background:#e0f5f3;color:#0f766e}.e4{background:#f4e8fb;color:#7e22ce}.e5{background:#e8f6ee;color:#15803d}.e6{background:#eef1f5;color:#475569}
+.e0{background:#fff4e3;color:#9a5b00}.e1{background:#e6f0fd;color:#1b5fb8}.e2{background:#ece9fd;color:#4b3bb5}.e3{background:#eef1f5;color:#475569}.e4{background:#fdecea;color:#b42318}.e5{background:#e8f6ee;color:#15803d}.e6{background:#eef1f5;color:#475569}
 .badge{display:inline-block;border-radius:999px;padding:3px 12px;font:600 12.5px inherit}
 
 /* ---------- detalle de operación y documentos ---------- */
@@ -199,3 +201,36 @@ table.ops td select.est:focus{box-shadow:0 0 0 2px var(--bl)}
 
 /* la tabla de operaciones usa todo el ancho disponible */
 body.wide .wrap,body.wide header.app .in{max-width:min(1680px,100vw)}
+
+/* ---------- importar desde Excel ---------- */
+.modal{position:fixed;inset:0;background:rgba(15,27,45,.5);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow:auto}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(15,27,45,.35);width:min(980px,100%);display:flex;flex-direction:column;max-height:90vh}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--ln)}
+.mhead h3{margin:0}
+.mbody{padding:20px 22px;overflow:auto}
+.mfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid var(--ln);background:#f8fafc;border-radius:0 0 14px 14px}
+.mbtn{display:flex;gap:10px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.imp-sheet{max-width:340px;margin-bottom:14px}
+.imp-map{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:800px){.imp-map{grid-template-columns:1fr 1fr}}
+.imp-prev{overflow:auto;border:1px solid var(--ln);border-radius:10px}
+.imp-prev table{border-collapse:collapse;width:100%;font-size:12.5px}
+.imp-prev th{background:#f8fafc;text-align:left;padding:8px 10px;font:600 11px inherit;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);white-space:nowrap}
+.imp-prev td{padding:7px 10px;border-top:1px solid #eef2f7;white-space:nowrap}
+.imp-dup{margin-top:16px;display:grid;gap:8px}
+.imp-dup label{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--tx);margin:0}
+.imp-dup input{width:auto}
+
+.si .grp{grid-column:1/-1;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--bl);margin-top:8px;padding-top:14px;border-top:1px solid var(--ln)}
+.si .grp:first-child{border-top:0;margin-top:0;padding-top:0}
+.sortbox{display:flex;align-items:center;gap:8px;margin-left:auto}
+.sortbox label{margin:0;white-space:nowrap}
+.sortbox select{width:250px}
+.rename{margin-bottom:20px;max-width:620px}
+.rename small{display:block;margin-top:6px}
+.imp-sheets{display:grid;gap:6px;margin-bottom:14px;padding:12px 14px;background:#f8fafc;border:1px solid var(--ln);border-radius:10px}
+.imp-sheets label,.inl{display:flex;align-items:center;gap:8px;font-weight:500;margin:0;color:var(--tx)}
+.inl{display:inline-flex}
+.imp-sheets input,.inl input{width:auto}

@@ -18,7 +18,7 @@ Página estática (HTML + CSS + JavaScript, sin frameworks ni build).
 - `app.js`: lectura del PDF, cálculo de precio, generación del PDF y catálogo
 - `ce.js`: Confirmación de zarpe
 - `bl.js` / `bl-assets.js`: House BL
-- `ops.js`: operaciones y documentos
+- `ops.js` / `ops-seed.js`: operaciones y documentos (y los datos del Control Mensual)
 - `supabase-operaciones.sql`: tablas `operaciones` y `documentos` + almacenamiento
 - `supabase-bl.sql`: tabla `house_bls`
 - `si.js` / `si-assets.js`: Shipping Instruction (lógica, logo y plantilla de Excel)
@@ -61,6 +61,10 @@ naranja). El historial se guarda en Supabase: ejecutar `supabase-bl.sql` una vez
 - **Buscar documentos**: tabla tipo Excel de operaciones. Al hacer clic en el ID se abre la operación con todos sus documentos
   (se pueden subir varios archivos, buscar por nombre y filtrar por tipo). Desde la operación, «Crear documento para esta
   operación» hace que lo que se descargue se guarde también en ella.
+- La tabla es un espejo del **Control Mensual** (hoja `Registro_principal`): las 41 operaciones vienen cargadas en `ops-seed.js`.
+  Para volver a cargar un Excel actualizado: **Importar desde Excel** (reconoce las columnas por su título, muestra una vista previa y
+  deja elegir si actualiza o no las que ya existen). Se puede ordenar por apertura, ETD, ETA, orden en que se agregaron, etc.
+- En cada operación se puede cambiar su **referencia interna (ID)**; los documentos pasan a la nueva referencia.
 - Para activar la nube: ejecutar `supabase-operaciones.sql` una vez (tablas `operaciones` y `documentos` y el bucket `documentos`).
   Sin eso, todo se guarda solo en el navegador.
 
