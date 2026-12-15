@@ -5,7 +5,7 @@ const blBlank=()=>({id:null,blNo:'',booking:'---',exportRefs:'',forwarder:BL_FOR
   shipper:'',consignee:'',alsoNotify:'',notify:BL_NOTIFY,placeDate:'',originals:'',
   carrierBooking:'',carrierBl:'',masterRef:'',preCarriage:'',placeReceipt:'',vessel:'',voyage:'',pol:'',pod:'',placeDelivery:'',finalDest:'',moveType:'',
   marks:'',packages:'',gw:'',cbm:'',goods:'',
-  terms:'',currency:'USD',payableAt:'',date:''});
+  terms:'',freightCharges:'',paymentTerms:'',currency:'USD',payableAt:'',date:''});
 
 /* ---- lectura del BL de la naviera (cuadrícula de texto de PDF) ---- */
 function blParse(grid){
@@ -149,8 +149,8 @@ function blValues(B){
     master_bl:B.masterRef,pre_carriage:B.preCarriage,place_receipt:B.placeReceipt,vessel_voyage:vv,port_loading:B.pol,
     port_discharge:B.pod,place_delivery:B.placeDelivery,final_destination:B.finalDest,move_type:B.moveType,
     container_marks:B.marks,packages:B.packages,goods_description:B.goods,gross_weight:B.gw,measurement:B.cbm,
-    freight_charges:terms,freight_payable_at:B.payableAt,
-    payment_terms:B.terms,currency:B.currency
+    freight_charges:(B.freightCharges||'').trim()||terms,freight_payable_at:B.payableAt,
+    payment_terms:(B.paymentTerms||'').trim()||B.terms,currency:B.currency
   };
 }
 /* [x, y, ancho, alto, tamaño base, varias líneas] — posiciones del formato de DOWIE */
@@ -234,6 +234,9 @@ function blBuildForm(){
 function blRender(){
   document.querySelectorAll('#blEditor [data-p]').forEach(el=>{el.value=siGet(BLS,el.dataset.p)});
   document.querySelectorAll('#blTerms button').forEach(b=>b.classList.toggle('on',b.dataset.v===BLS.terms));
+  const fc=document.querySelector('#blEditor [data-p=freightCharges]'),pt=document.querySelector('#blEditor [data-p=paymentTerms]');
+  if(fc)fc.placeholder='Automático: '+(BLS.terms?'FREIGHT '+BLS.terms:'FREIGHT COLLECT');
+  if(pt)pt.placeholder='Automático: '+(BLS.terms||'COLLECT');
   const sel=$('#blMasterSrc');
   if(sel){
     const o=[['',' Escribir a mano']];

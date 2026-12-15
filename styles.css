@@ -234,3 +234,9 @@ body.wide .wrap,body.wide header.app .in{max-width:min(1680px,100vw)}
 .imp-sheets label,.inl{display:flex;align-items:center;gap:8px;font-weight:500;margin:0;color:var(--tx)}
 .inl{display:inline-flex}
 .imp-sheets input,.inl input{width:auto}
+
+/* campos automáticos (compromiso y meta) */
+table.ops td .auto{padding:0 12px;height:41px;display:flex;align-items:center;font-size:13px;color:var(--tx2);background:#fafbfd;white-space:nowrap}
+.mchip{display:inline-block;border-radius:999px;padding:3px 11px;font:600 12px inherit;white-space:nowrap}
+.mt-ok{background:#e8f6ee;color:#15803d}.mt-late{background:#fff4e3;color:#9a5b00}.mt-bad{background:#fdecea;color:#b42318}.mt-wait{background:#e6f0fd;color:#1b5fb8}.mt-off{background:#eef1f5;color:#475569}
+.si input[data-auto-f]{background:#f1f5f9;color:var(--tx2);font-weight:600}

@@ -64,6 +64,11 @@ naranja). El historial se guarda en Supabase: ejecutar `supabase-bl.sql` una vez
 - La tabla es un espejo del **Control Mensual** (hoja `Registro_principal`): las 41 operaciones vienen cargadas en `ops-seed.js`.
   Para volver a cargar un Excel actualizado: **Importar desde Excel** (reconoce las columnas por su título, muestra una vista previa y
   deja elegir si actualiza o no las que ya existen). Se puede ordenar por apertura, ETD, ETA, orden en que se agregaron, etc.
+- **Cálculo automático:** el *Compromiso* son 6 jornadas laborables desde la apertura (lunes a viernes, 08:30 a 17:30, sin feriados
+  dominicanos; los feriados están en `OP_HOL` de `ops.js` y hay que agregar los de cada año nuevo). La *Meta de coordinación* se calcula
+  sola al escribir la *Confirmación Booking*: dentro del compromiso = Confirmada en meta; después = Confirmada fuera de meta; sin booking y
+  con el plazo vencido = Vencida; sin booking y en plazo = En plazo; cancelada = Cancelado.
+- La tabla muestra solo hasta *Próximo paso* y *Confirmación Booking*; el resto de los datos está dentro de cada operación.
 - En cada operación se puede cambiar su **referencia interna (ID)**; los documentos pasan a la nueva referencia.
 - Para activar la nube: ejecutar `supabase-operaciones.sql` una vez (tablas `operaciones` y `documentos` y el bucket `documentos`).
   Sin eso, todo se guarda solo en el navegador.

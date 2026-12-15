@@ -6,10 +6,10 @@ const OP_MODALIDADES=['Importación marítima FCL','Importación marítima LCL',
 const OP_SINO=['Sí','No'];
 /* columnas de la tabla, en el mismo orden del Control Mensual: [clave, título, tipo, opciones, ancho] */
 const OP_COLS=[
-  ['responsable','Responsable actual','text',null,150],['cliente','Cliente','text',null,230],['refProv','Referencia proveedor','text',null,170],
-  ['apertura','Apertura (fecha y hora)','dt',null,190],['compromiso','Compromiso (automático)','dt',null,190],['estado','Etapa (automática)','est',null,170],
-  ['meta','Meta de coordinación','sel',['Confirmada en meta','Confirmada fuera de meta','Vencida','Falta apertura','Cancelado'],200],
-  ['proximoPaso','Próximo paso','text',null,270],['confBooking','Confirmación Booking','dt',null,190],['etd','Salida confirmada (ETD)','date',null,170],
+  ['responsable','Responsable actual','text',null,120],['cliente','Cliente','text',null,175],['refProv','Referencia proveedor','text',null,140],
+  ['apertura','Apertura (fecha y hora)','dt',null,180],['compromiso','Compromiso (automático)','auto',null,145],['estado','Etapa (automática)','est',null,140],
+  ['meta','Meta de coordinación (automática)','auto',null,195],
+  ['proximoPaso','Próximo paso','text',null,180],['confBooking','Confirmación Booking','dt',null,180],['etd','Salida confirmada (ETD)','date',null,170],
   ['zarpeReal','Zarpe real','date',null,150],['eta','Llegada estimada (ETA)','date',null,170],['entrega','Entrega al cliente','date',null,150],
   ['modalidad','Modalidad','sel',OP_MODALIDADES,230],['origen','Origen','text',null,150],['destino','Destino','text',null,150],
   ['shipsgo','Enlace ShipsGo','text',null,220],['bloqueo','Tipo de bloqueo','sel',['Sin bloqueo','Naviera','Proveedor','Cliente','Aduanas','Interno','Otro'],160],
@@ -17,7 +17,9 @@ const OP_COLS=[
   ['notas','Notas','text',null,300],['estadoCoord','Estado de coordinación','sel',['Salida por confirmar','Booking confirmado','Salida confirmada','Lista para embarque','Expediente cerrado'],210],
   ['cancelado','Cancelado','sel',OP_SINO,120],['revisar','Revisar datos','text',null,140],['cotizActualizada','Cotización actualizada','sel',OP_SINO,170],
   ['cotizFecha','Fecha actualización cotización','date',null,210],['respAnterior','Responsable anterior','text',null,160]];
-const OP_ID_W=150,OP_DOCS_W=70;
+const OP_ID_W=130,OP_DOCS_W=56;
+/* la tabla muestra solo estas columnas; todo lo demás está dentro de cada operación */
+const OP_TABLE=['responsable','cliente','refProv','apertura','compromiso','estado','meta','proximoPaso','confBooking'];
 const OP_SORTS=[['apertura','Fecha de apertura'],['createdAt','Orden en que se agregaron'],['etd','ETD (salida confirmada)'],['eta','ETA (llegada estimada)'],['zarpeReal','Zarpe real'],['compromiso','Compromiso'],['estado','Etapa'],['cliente','Cliente'],['responsable','Responsable'],['id','Referencia interna']];
 const OP_SORT_DIR={apertura:-1,zarpeReal:-1,createdAt:1,etd:1,eta:1,compromiso:1,estado:1,cliente:1,responsable:1,id:1};
 const OP_LS='dowie_ops',DOC_LS='dowie_docs',OP_SEEDED='dowie_seeded',OP_MAX=50*1024*1024;
@@ -129,6 +131,42 @@ function opImpRows(sh,extraNotes){
   out.forEach(o=>{const p=by.get(o.id);if(!p)by.set(o.id,o);else Object.keys(o).forEach(k=>{if(o[k]!=='')p[k]=o[k]})});
   return{rows:[...by.values()],skipped,dups:out.length-by.size};
 }
+
+/* ---- cálculo automático: compromiso (6 jornadas) y meta de coordinación ---- */
+/* Reglas del Control Mensual: lunes a viernes, 08:30 a 17:30, meta de 54 horas laborables (6 jornadas), sin feriados */
+const OP_WORK={start:8*60+30,end:17*60+30,days:6};
+const OP_HOL=new Set(['2026-01-01','2026-01-05','2026-01-21','2026-01-26','2026-02-27','2026-04-03','2026-05-04','2026-06-04','2026-08-16','2026-09-24','2026-11-09','2026-12-25']);
+const opDayKey=d=>`${d.getFullYear()}-${opP2(d.getMonth()+1)}-${opP2(d.getDate())}`;
+const opIsWork=d=>d.getDay()!==0&&d.getDay()!==6&&!OP_HOL.has(opDayKey(d));
+function opNextWork(d){const n=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);while(!opIsWork(n))n.setDate(n.getDate()+1);return n}
+const opDT2Parts=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);return m?{d:new Date(+m[1],+m[2]-1,+m[3]),min:(+(m[4]||0))*60+(+(m[5]||0))}:null};
+function opCompromisoOf(apertura){
+  const p=opDT2Parts(apertura);if(!p)return '';
+  let day=p.d,t=p.min;const S=OP_WORK.start,E=OP_WORK.end;
+  if(!opIsWork(day)||t>=E){day=opNextWork(day);t=S}else if(t<S)t=S;
+  let rest=OP_WORK.days*(E-S);
+  for(let guard=0;guard<400;guard++){
+    const avail=E-t;
+    if(rest<=avail){t+=rest;break}
+    rest-=avail;day=opNextWork(day);t=S;
+  }
+  return `${opDayKey(day)}T${opP2(Math.floor(t/60))}:${opP2(t%60)}`;
+}
+const opDTnorm=s=>{const p=opDT2Parts(s);return p?`${opDayKey(p.d)}T${opP2(Math.floor(p.min/60))}:${opP2(p.min%60)}`:''};
+function opMetaOf(o,now){
+  if(o.cancelado==='Sí'||o.estado==='Cancelado')return 'Cancelado';
+  const comp=opCompromisoOf(o.apertura);
+  if(!comp)return 'Falta apertura';
+  const bk=opDTnorm(o.confBooking);
+  if(bk)return bk<=comp?'Confirmada en meta':'Confirmada fuera de meta';
+  const n=now instanceof Date?now:new Date();
+  return opDTnorm(`${opDayKey(n)}T${opP2(n.getHours())}:${opP2(n.getMinutes())}`)>comp?'Vencida':'En plazo';
+}
+/* recalcula los dos campos automáticos de una operación */
+function opRecalc(o,now){o.compromiso=opCompromisoOf(o.apertura);o.meta=opMetaOf(o,now);return o}
+const OP_AUTO=['compromiso','meta'];
+const opDMY=s=>{const p=opDT2Parts(s);return p?`${opP2(p.d.getDate())}/${opP2(p.d.getMonth()+1)}/${p.d.getFullYear()}${/[T ]\d/.test(String(s))?' '+opP2(Math.floor(p.min/60))+':'+opP2(p.min%60):''}`:''};
+const OP_META_CLS={'Confirmada en meta':'mt-ok','Confirmada fuera de meta':'mt-late','Vencida':'mt-bad','Cancelado':'mt-off','En plazo':'mt-wait','Falta apertura':'mt-off'};
 /*__OPS_PURE_END__*/
 
 /* ---- conversión fila <-> objeto ---- */
@@ -272,9 +310,19 @@ function opCell(o,c){
   const[k,,t,opts]=c,v=o[k]==null?'':o[k];
   if(t==='sel')return `<select data-k="${k}">${opSelOpts(opts,v)}</select>`;
   if(t==='est'){const l=OP_ESTADOS.includes(v)?OP_ESTADOS:OP_ESTADOS.concat(v?[v]:[]);return `<select class="est e${opEstIdx(v)}" data-k="${k}">${l.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
+  if(t==='auto')return opAutoCell(o,k);
   if(t==='date')return `<input type="date" data-k="${k}" value="${esc(v)}">`;
   if(t==='dt')return `<input type="datetime-local" data-k="${k}" value="${esc(v)}">`;
   return `<input data-k="${k}" value="${esc(v)}" title="${esc(v)}"${k==='cliente'?' list="opClientList"':k==='responsable'||k==='respAnterior'?' list="opRespList"':''}>`;
+}
+function opAutoCell(o,k){
+  if(k==='meta')return `<div class="auto"><span class="mchip ${OP_META_CLS[o.meta]||'mt-off'}" data-auto="meta" title="Se calcula solo: 6 jornadas desde la apertura">${esc(o.meta||'')}</span></div>`;
+  return `<div class="auto" data-auto="${k}" title="Se calcula solo: 6 jornadas laborables desde la apertura">${esc(opDMY(o[k]))}</div>`;
+}
+function opRefreshAuto(root,o){
+  opRecalc(o);
+  const c=root.querySelector('[data-auto=compromiso]');if(c)c.textContent=opDMY(o.compromiso);
+  const m=root.querySelector('[data-auto=meta]');if(m){m.textContent=o.meta;m.className='mchip '+(OP_META_CLS[o.meta]||'mt-off')}
 }
 const opDocCount=id=>DOCS.filter(d=>String(d.opId)===String(id)).length;
 function opRows(){
@@ -303,15 +351,17 @@ function opSortUi(){
   const d=$('#opsDir');if(d)d.textContent=opSort.d>0?'↑ Ascendente':'↓ Descendente';
 }
 function opsRender(){
+  OPS.forEach(o=>opRecalc(o));
+  const TC=OP_TABLE.map(k=>OP_COLS.find(c=>c[0]===k));
   const dl=$('#opClientList');if(dl)dl.innerHTML=opClients();
   const rl=$('#opRespList');if(rl)rl.innerHTML=[...new Set(OPS.flatMap(o=>[o.responsable,o.respAnterior]).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join('');
   const rows=opRows(),arrow=k=>opSort.k===k?(opSort.d>0?' ▲':' ▼'):'';
-  const W=[OP_ID_W].concat(OP_COLS.map(c=>c[4]||150)).concat([OP_DOCS_W]);
+  const W=[OP_ID_W].concat(TC.map(c=>c[4]||150)).concat([OP_DOCS_W]);
   $('#opsCols').innerHTML=W.map(w=>`<col style="width:${w}px">`).join('');
   document.querySelector('table.ops').style.width=W.reduce((a,b)=>a+b,0)+'px';
-  $('#opsHead').innerHTML=`<tr><th data-sort="id">Referencia interna${arrow('id')}</th>${OP_COLS.map(c=>`<th data-sort="${c[0]}">${c[1]}${arrow(c[0])}</th>`).join('')}<th data-sort="docs" class="n">Docs${arrow('docs')}</th></tr>`;
-  $('#opsBody').innerHTML=rows.length?rows.map(o=>`<tr data-id="${esc(o.id)}"><td class="id"><a data-open="${esc(o.id)}" title="${esc(o.id)}">${esc(o.id)}</a>${REMOTE&&o.localOnly?'<span class="loc" title="Solo en este navegador">●</span>':''}</td>${OP_COLS.map(c=>`<td>${opCell(o,c)}</td>`).join('')}<td class="n"><a data-open="${esc(o.id)}" class="dc">${opDocCount(o.id)}</a></td></tr>`).join(''):
-    `<tr><td colspan="${OP_COLS.length+2}" class="empty">${OPS.length?'Ninguna operación coincide con la búsqueda.':'Aún no hay operaciones. Crea la primera con «Nueva operación» o impórtalas desde Excel.'}</td></tr>`;
+  $('#opsHead').innerHTML=`<tr><th data-sort="id">Referencia interna${arrow('id')}</th>${TC.map(c=>`<th data-sort="${c[0]}">${c[1]}${arrow(c[0])}</th>`).join('')}<th data-sort="docs" class="n">Docs${arrow('docs')}</th></tr>`;
+  $('#opsBody').innerHTML=rows.length?rows.map(o=>`<tr data-id="${esc(o.id)}"><td class="id"><a data-open="${esc(o.id)}" title="${esc(o.id)}">${esc(o.id)}</a>${REMOTE&&o.localOnly?'<span class="loc" title="Solo en este navegador">●</span>':''}</td>${TC.map(c=>`<td>${opCell(o,c)}</td>`).join('')}<td class="n"><a data-open="${esc(o.id)}" class="dc">${opDocCount(o.id)}</a></td></tr>`).join(''):
+    `<tr><td colspan="${TC.length+2}" class="empty">${OPS.length?'Ninguna operación coincide con la búsqueda.':'Aún no hay operaciones. Crea la primera con «Nueva operación» o impórtalas desde Excel.'}</td></tr>`;
   opSortUi();opSeedBar();
 }
 function opsBind(){
@@ -332,6 +382,7 @@ function opsBind(){
     const tr=e.target.closest('tr'),o=opById(tr.dataset.id);if(!o)return;
     o[k]=e.target.value;
     if(k==='estado')e.target.className='est e'+opEstIdx(e.target.value);
+    if(['apertura','confBooking','estado','cancelado'].includes(k))opRefreshAuto(tr,o);
     opQueue(o);
   };
   $('#opsBody').addEventListener('input',upd);$('#opsBody').addEventListener('change',upd);
@@ -515,6 +566,7 @@ const OP_ICON={pdf:'#c2410c',xls:'#15803d',xlsx:'#15803d',ods:'#15803d',csv:'#15
 function opFieldHtml(o,key){
   const c=OP_COLS.find(x=>x[0]===key),[k,l,t,opts]=c,v=o[k]==null?'':o[k];
   let inp;
+  if(t==='auto'){const txt=k==='meta'?v:opDMY(v);return `<div><label>${l}</label><input disabled data-auto-f="${k}" value="${esc(txt)}" title="Se calcula solo, no se puede escribir"></div>`}
   if(t==='sel')inp=`<select data-f="${k}">${opSelOpts(opts,v)}</select>`;
   else if(t==='est')inp=`<select data-f="${k}">${(OP_ESTADOS.includes(v)||!v?OP_ESTADOS:OP_ESTADOS.concat([v])).map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
   else if(t==='date')inp=`<input type="date" data-f="${k}" value="${esc(v)}">`;
@@ -524,6 +576,7 @@ function opFieldHtml(o,key){
 }
 function opDetail(){
   const o=opCur;if(!o)return;
+  opRecalc(o);
   $('#opTitle').textContent='Operación '+o.id;
   $('#opCrumb').textContent='Operación '+o.id;
   const st=$('#opStatus');st.textContent=o.estado||OP_ESTADOS[0];st.className='badge e'+opEstIdx(o.estado);
@@ -592,7 +645,9 @@ function opDetailBind(){
   f.addEventListener('change',()=>{opUploadFiles([...f.files]);f.value=''});
   const upd=e=>{
     const k=e.target.dataset.f;if(!k||!opCur)return;
-    opCur[k]=e.target.value;opQueue(opCur);
+    opCur[k]=e.target.value;
+    if(['apertura','confBooking','estado','cancelado'].includes(k)){opRecalc(opCur);const cm=document.querySelector('[data-auto-f=compromiso]'),mt=document.querySelector('[data-auto-f=meta]');if(cm)cm.value=opDMY(opCur.compromiso);if(mt)mt.value=opCur.meta}
+    opQueue(opCur);
     if(k==='estado'){const st=$('#opStatus');st.textContent=opCur.estado;st.className='badge e'+opEstIdx(opCur.estado)}
   };
   $('#opFields').addEventListener('input',upd);$('#opFields').addEventListener('change',upd);
