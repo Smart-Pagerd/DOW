@@ -276,10 +276,13 @@ async function blHandle(file){
     const pages=await blReadPdf(file);
     if(!pages.some(p=>p.length))throw new Error('Este PDF no tiene texto (parece un escaneo). Súbelo con texto o llena los datos a mano.');
     st[0].className='st done';st[1].classList.add('act');await siWait(350);
-    const B=blFromPages(pages);
+    const grid=siPdfGrid(pages,1.5),cls=intClassify(intText(grid),file.name);
+    if(!/BL/.test(cls.tipo)&&cls.conf>=.5)throw new Error(`Este PDF parece un «${cls.tipo}», no el BL de la naviera.`);
+    const B=blBuild(blParse(grid));
+    const badCt=intContainers([B.marks,B.packages,B.goods].join(' ')).filter(c=>!c.ok).map(c=>c.no);
     st[1].className='st done';st[2].classList.add('act');await siWait(350);
     st[2].className='st done';blStart(B);
-    toast(B.shipper||B.consignee?'Revisa los datos y descarga el House BL':'No reconocí este BL; llena los datos a mano');
+    toast(badCt.length?`El contenedor ${badCt.join(', ')} no pasa la verificación del dígito de control: revisa que esté bien escrito.`:B.shipper||B.consignee?'Revisa los datos y descarga el House BL':'No reconocí este BL; llena los datos a mano');
     setTimeout(()=>$('#blSteps').classList.remove('on'),1500);
   }catch(e){console.error(e);toast(e.message||'No pude leer el BL');st.forEach(s=>s.className='st')}
   blBusy=false;

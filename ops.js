@@ -1,7 +1,7 @@
 /* ===== Operaciones y documentos ===== */
 const OP_ESTADOS=['En coordinación','Por zarpar','En tránsito','Cerrado','Cancelado'];
 const OP_CERRADOS=['Cerrado','Cancelado','Cerrada','Entregada','Entregado'];
-const OP_DOC_TIPOS=['Cotización','Factura comercial','Packing List','BL naviera','House BL','Shipping Instruction','Confirmación de zarpe','Otro'];
+const OP_DOC_TIPOS=['Cotización','Factura comercial','Packing List','BL naviera','House BL','Shipping Instruction','Confirmación de zarpe','Booking','Aviso de llegada','Certificado de origen','DUA / Aduana','Otro'];
 const OP_MODALIDADES=['Importación marítima FCL','Importación marítima LCL','Exportación marítima FCL','Exportación marítima LCL','Importación aérea','Exportación aérea','Servicio aduanal'];
 const OP_SINO=['Sí','No'];
 /* columnas de la tabla, en el mismo orden del Control Mensual: [clave, título, tipo, opciones, ancho] */
@@ -258,6 +258,84 @@ function opQueue(o){
   },500);
 }
 
+
+/* ---- lectura inteligente de documentos ---- */
+const OP_READ_EXT=/\.(pdf|xlsx|xls|ods|csv)$/i,OP_READ_MAX=8*1024*1024;
+let opDetState=[],opPending=null;
+async function opAnalyze(file){
+  if(!OP_READ_EXT.test(file.name)||file.size>OP_READ_MAX)return null;
+  try{const A=intAnalyze(await siSheets(file),file.name);return A.text.trim()?A:null}catch(e){console.warn('No pude leer '+file.name,e);return null}
+}
+const opConfTxt=c=>c>=.7?'confianza alta':c>=.4?'confianza media':'confianza baja';
+function opTipoOf(file,A){return A&&A.cls.tipo!=='Otro'&&A.cls.conf>=.3?A.cls.tipo:opGuessTipo(file.name)}
+function opFactsHtml(F,tipo){
+  const R=[];
+  const add=(l,v)=>{if(v)R.push(`<tr><td>${l}</td><td>${v}</td></tr>`)};
+  if(/BL/.test(tipo))add('BL / Guía',esc(F.bl));
+  add('Booking',esc(F.booking));add('Cotización',esc(F.ct));add('Factura',esc(F.invoice));
+  if(F.containers.length)add('Contenedores',F.containers.map(c=>c.ok?`${esc(c.no)} ✓`:`<span class="old" title="El dígito de control no coincide: puede haber un error de dedo">${esc(c.no)} ✗</span>`).join(', '));
+  add('Buque / viaje',esc([F.vessel,F.voyage].filter(Boolean).join(' · ')));
+  add('Ruta',esc([intPlace(F.pol),intPlace(F.pod)].filter(Boolean).join(' → ')));
+  add('ETD',F.etd&&opDMY(F.etd));add('ETA',F.eta&&opDMY(F.eta));add('Zarpe (a bordo)',F.zarpe&&opDMY(F.zarpe));
+  return R.join('');
+}
+function opDetShow(){
+  const box=$('#opDet');if(!box)return;
+  const L=opCur?opDetState.filter(x=>String(x.opId)===String(opCur.id)):[];
+  box.innerHTML=L.map((it,n)=>{
+    const P=intPatch(it.A.facts,it.tipo,opCur),F=it.A.facts;
+    const other=intMatchOps(F,it.A.text,OPS.filter(o=>o.id!==opCur.id)).filter(m=>m.score>=9).slice(0,2);
+    const bad=F.containers.filter(c=>!c.ok);
+    const fv=(k,v)=>/^(etd|eta|zarpeReal)$/.test(k)?opDMY(v):v;
+    const patchRows=P.map((p,i)=>`<tr><td>${esc(p.label)}</td><td>${p.old?`<span class="old">${esc(fv(p.k,p.old))}</span>`:''}<b>${esc(fv(p.k,p.val))}</b></td><td style="text-align:right"><button type="button" class="btn gh sm" data-det="${n}" data-p="${i}">${p.estado==='distinto'?'Reemplazar':p.estado==='agregar'?'Agregar':'Usar'}</button></td></tr>`).join('');
+    return `<div class="det"><h4>Leí «${esc(it.name)}» → ${esc(it.tipo)}<span class="conf">${opConfTxt(it.A.cls.conf)}</span></h4>
+      ${opFactsHtml(F,it.tipo)?`<table>${opFactsHtml(F,it.tipo)}</table>`:'<small class="muted">No encontré datos de operación en este archivo (números de BL, contenedor, buque…).</small>'}
+      ${bad.length?`<p class="muted" style="margin:8px 0 0;color:#8a1c1c">El contenedor ${esc(bad.map(c=>c.no).join(', '))} no pasa la verificación del dígito de control: confirma que esté bien escrito.</p>`:''}
+      ${other.length?`<p style="margin:8px 0 0;color:#8a1c1c">Ojo: estos datos también aparecen en ${other.map(m=>`<a data-open="${esc(m.op.id)}" style="cursor:pointer;text-decoration:underline">${esc(m.op.id)}</a> (${esc(m.why[0])})`).join(' y ')}. Puede ser un documento de otra operación.</p>`:''}
+      ${P.length?`<p style="margin:10px 0 4px;font-weight:600">Puedo llenar estos campos de la operación:</p><table>${patchRows}</table><div class="act"><button type="button" class="btn sm" data-det="${n}" data-all="1">Llenar los campos vacíos</button><button type="button" class="btn gh sm" data-det="${n}" data-close="1">Cerrar</button></div>`:`<div class="act"><button type="button" class="btn gh sm" data-det="${n}" data-close="1">Cerrar</button></div>`}
+    </div>`;
+  }).join('');
+}
+function opDetApply(n,i,all){
+  const it=opDetState.filter(x=>String(x.opId)===String(opCur.id))[n];if(!it)return;
+  const P=intPatch(it.A.facts,it.tipo,opCur);
+  (all?P.filter(p=>p.estado!=='distinto'):[P[i]]).forEach(p=>{if(p)opCur[p.k]=p.val});
+  opRecalc(opCur);opCur.updatedAt=Date.now();opQueue(opCur);opDetail();toast('Datos aplicados a la operación');
+}
+function opNextRef(){return intNextId(OPS.map(o=>o.id))}
+const opNamesKnown=()=>[...new Set(OPS.map(o=>o.cliente).concat((typeof SI_CLIENTS!=='undefined'?SI_CLIENTS:[]).map(c=>c.name)).filter(Boolean))];
+
+/* zona "leer un documento": dice qué es, a qué operación pertenece y la adjunta */
+async function opSmartRun(file){
+  const out=$('#opSmartOut');if(!file)return;
+  out.innerHTML=`<div class="mrow"><span>Leyendo «${esc(file.name)}»…</span></div>`;
+  const A=await opAnalyze(file);
+  if(!A){out.innerHTML=`<div class="mrow"><span>No pude leer el texto de «${esc(file.name)}» (¿es un escaneo o una imagen?). Ábrela desde la operación y súbela ahí.</span></div>`;return}
+  opSmart={file,A,tipo:opTipoOf(file,A)};
+  const M=intMatchOps(A.facts,A.text,OPS).slice(0,3),F=A.facts;
+  const key=[F.bl&&'BL '+F.bl,F.booking&&'Booking '+F.booking,F.ct,F.containers[0]&&F.containers[0].no].filter(Boolean).join(' · ');
+  out.innerHTML=`<div class="mrow"><span><b>${esc(opSmart.tipo)}</b><span class="conf">${opConfTxt(A.cls.conf)}</span><small>${esc(file.name)}${key?' · '+esc(key):''}</small></span></div>`+
+  (M.length?M.map((m,i)=>`<div class="mrow"><span><b>${esc(m.op.id)}</b> · ${esc(m.op.cliente||'sin cliente')}<small>Coincide por: ${esc(m.why.join(', '))}</small></span><span><button type="button" class="btn sm" data-smart="attach" data-i="${i}">Adjuntar a esta operación</button> <button type="button" class="btn gh sm" data-open="${esc(m.op.id)}">Abrir</button></span></div>`).join('')
+  :`<div class="mrow"><span>No encontré una operación con estos datos.<small>Puedes crear una nueva con lo que leí del documento.</small></span><button type="button" class="btn sm" data-smart="new">Crear operación con estos datos</button></div>`);
+  opSmart.M=M;
+}
+let opSmart=null;
+async function opSmartAttach(op){
+  const s=opSmart;if(!s)return;
+  const d=await docAdd(op.id,s.file,s.tipo);
+  if(d){opDetState.push({opId:op.id,name:s.file.name,A:s.A,tipo:s.tipo});toast(`Adjuntado a ${op.id}`);opSmart=null;$('#opSmartOut').innerHTML='';go('op',op.id)}
+}
+function opSmartNew(){
+  const s=opSmart;if(!s)return;
+  opPending=s;const F=s.A.facts;
+  $('#opNewPanel').classList.add('on');
+  $('#opNewId').value=opNextRef();
+  $('#opNewCliente').value=intClientIn(s.A.text,opNamesKnown());
+  $('#opNewRefProv').value=F.ct||F.booking||'';
+  $('#opNewPanel').scrollIntoView({behavior:'smooth',block:'center'});
+  toast('Revisa los datos y crea la operación: el documento se adjuntará solo');
+}
+
 /* ---- documentos ---- */
 async function docAdd(opId,file,tipo){
   if(file.size>OP_MAX){toast(`"${file.name}" supera los 50 MB`);return null}
@@ -367,6 +445,18 @@ function opsRender(){
 function opsBind(){
   if(opBound)return;opBound=true;
   $('#opsSearch').addEventListener('input',e=>{opQ=e.target.value;opsRender()});
+  const sd=$('#opSmartDrop'),sf=$('#opSmartFile');
+  sd.addEventListener('click',()=>sf.click());
+  ['dragover','dragenter'].forEach(ev=>sd.addEventListener(ev,e=>{e.preventDefault();sd.classList.add('over')}));
+  ['dragleave','drop'].forEach(ev=>sd.addEventListener(ev,e=>{e.preventDefault();sd.classList.remove('over')}));
+  sd.addEventListener('drop',e=>opSmartRun(e.dataTransfer.files[0]));
+  sf.addEventListener('change',()=>{opSmartRun(sf.files[0]);sf.value=''});
+  $('#opSmartOut').addEventListener('click',e=>{
+    const b=e.target.closest('[data-smart]'),a=e.target.closest('[data-open]');
+    if(a&&!b){go('op',a.dataset.open);return}
+    if(!b||!opSmart)return;
+    if(b.dataset.smart==='attach'){const m=opSmart.M[+b.dataset.i];if(m)opSmartAttach(m.op)}else opSmartNew();
+  });
   $('#opsEstado').innerHTML='<option value="">Todas las etapas</option><option value="__act">Solo activas</option><option value="__cer">Solo cerradas / canceladas</option>'+OP_ESTADOS.map(e=>`<option>${e}</option>`).join('');
   $('#opsEstado').addEventListener('change',e=>{opEst=e.target.value;opsRender()});
   $('#opsSort').innerHTML='<option value="" disabled>Columna…</option>'+OP_SORTS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
@@ -386,8 +476,8 @@ function opsBind(){
     opQueue(o);
   };
   $('#opsBody').addEventListener('input',upd);$('#opsBody').addEventListener('change',upd);
-  $('#opsNew').addEventListener('click',()=>{const p=$('#opNewPanel');p.classList.toggle('on');if(p.classList.contains('on'))$('#opNewId').focus()});
-  $('#opNewCancel').addEventListener('click',()=>$('#opNewPanel').classList.remove('on'));
+  $('#opsNew').addEventListener('click',()=>{const p=$('#opNewPanel');p.classList.toggle('on');if(p.classList.contains('on')){if(!$('#opNewId').value)$('#opNewId').value=opNextRef();$('#opNewId').focus()}});
+  $('#opNewCancel').addEventListener('click',()=>{opPending=null;$('#opNewPanel').classList.remove('on')});
   $('#opNewGo').addEventListener('click',opCreate);
   $('#opNewId').addEventListener('keydown',e=>{if(e.key==='Enter')opCreate()});
   $('#opNewModalidad').innerHTML='<option value=""></option>'+OP_MODALIDADES.map(m=>`<option>${m}</option>`).join('');
@@ -404,7 +494,9 @@ async function opCreate(){
   OPS.unshift(o);siLsSet(OP_LS,OPS);
   if(REMOTE){try{await siUpsert('operaciones',opRow(o))}catch(e){o.localOnly=true;siLsSet(OP_LS,OPS);opWarn()}}
   ['opNewId','opNewCliente','opNewRefProv'].forEach(i=>$('#'+i).value='');$('#opNewPanel').classList.remove('on');
-  toast(`Operación ${id} creada`);go('op',id);
+  toast(`Operación ${id} creada`);
+  if(opPending){const p=opPending;opPending=null;const d=await docAdd(id,p.file,p.tipo);if(d)opDetState.push({opId:id,name:p.file.name,A:p.A,tipo:p.tipo});opSmart=null;$('#opSmartOut').innerHTML=''}
+  go('op',id);
 }
 async function opsOpen(){
   opsBind();opsRender();
@@ -583,7 +675,7 @@ function opDetail(){
   $('#opRename').value=o.id;
   $('#opFields').innerHTML=OP_GROUPS.map(([t,keys])=>`<div class="wide grp">${t}</div>${keys.map(k=>opFieldHtml(o,k)).join('')}`).join('')+`<div class="wide grp">Notas</div><div class="wide"><textarea data-f="notas" rows="3">${esc(o.notas||'')}</textarea></div>`;
   $('#opClientList2').innerHTML=opClients();
-  opDocs();
+  opDocs();opDetShow();
 }
 function opDocs(){
   const o=opCur;if(!o)return;
@@ -606,7 +698,13 @@ async function opUploadFiles(files){
   if(!opCur||!files.length)return;
   const box=$('#opUp');box.classList.add('busy');
   let n=0;
-  for(const f of files){const d=await docAdd(opCur.id,f);if(d){n++;opDocs()}}
+  for(const f of files){
+    if(DOCS.some(x=>String(x.opId)===String(opCur.id)&&x.name===f.name&&x.size===f.size)){toast(`«${f.name}» ya está en esta operación`);continue}
+    const A=await opAnalyze(f),tipo=opTipoOf(f,A);
+    const d=await docAdd(opCur.id,f,tipo);
+    if(d){n++;opDocs();if(A)opDetState.push({opId:opCur.id,name:f.name,A,tipo})}
+  }
+  opDetShow();
   box.classList.remove('busy');
   if(n)toast(n===1?'Documento subido':`${n} documentos subidos`);
   opsRender();
@@ -653,6 +751,13 @@ function opDetailBind(){
   $('#opFields').addEventListener('input',upd);$('#opFields').addEventListener('change',upd);
   $('#opRenameBtn').addEventListener('click',()=>opCur&&opRename(opCur.id,$('#opRename').value));
   $('#opRename').addEventListener('keydown',e=>{if(e.key==='Enter'&&opCur)opRename(opCur.id,e.target.value)});
+  $('#opDet').addEventListener('click',e=>{
+    const b=e.target.closest('[data-det]'),a=e.target.closest('[data-open]');
+    if(a&&!b){go('op',a.dataset.open);return}
+    if(!b)return;const n=+b.dataset.det;
+    if(b.dataset.close){const L=opDetState.filter(x=>String(x.opId)===String(opCur.id));opDetState=opDetState.filter(x=>x!==L[n]);opDetShow()}
+    else if(b.dataset.all)opDetApply(n,0,true);else opDetApply(n,+b.dataset.p,false);
+  });
   $('#opDocChips').addEventListener('click',e=>{const b=e.target.closest('[data-ft]');if(!b)return;opDocFilter=b.dataset.ft;opDocs()});
   $('#opDocList').addEventListener('click',async e=>{
     const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;

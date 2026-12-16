@@ -79,3 +79,15 @@ La función `ratioFor` en `app.js` define cuánto se reduce el monto original
 
 ## Dependencias (CDN)
 pdf.js 3.11.174 y jsPDF 2.5.1 desde cdnjs.
+
+## Análisis inteligente de documentos (intel.js)
+
+- **Reconoce el tipo de documento por su contenido** (BL naviera, House BL, factura, packing list, cotización, Shipping Instruction, booking, aviso de llegada, certificado de origen, DUA), no solo por el nombre del archivo.
+- **Datos clave**: BL, booking, contenedores (con verificación del dígito de control ISO 6346), buque/viaje, puertos, ETD/ETA, fecha de zarpe.
+- **Buscar documentos → «Leer un documento»**: suelta un archivo y dice qué es y a qué operación pertenece (por contenedor, BL, booking, CT, referencia o cliente). Puedes adjuntarlo ahí o crear una operación nueva con lo leído.
+- **Dentro de una operación**: al subir un archivo se tipifica solo y propone llenar los campos vacíos (BL, contenedor, origen, destino, ETD, ETA, zarpe real). Nunca pisa lo que ya está escrito sin que lo confirmes, y avisa si los datos pertenecen a otra operación.
+- **Shipping Instruction**: lee también SI ya llenados con la plantilla de DOWIE y muestra un panel «Revisión» (campos faltantes, RNC contra la lista de clientes, densidad peso/CBM rara, LCL/FCL incoherente, correos y teléfonos).
+- **Cotizaciones y BL**: avisan si subes el tipo de documento equivocado y comparan la suma de cargos con el total del PDF.
+
+## Clientes
+Pestaña **Clientes**: empresa, dueño, cédula, RNC, dirección, correo y teléfono. Se agregan, editan y eliminan ahí mismo, se buscan por cualquier dato y se exportan a CSV (abre en Excel). Al elegir un cliente en el Shipping Instruction se llenan también dirección, teléfono, correo y contacto. Para guardar los campos nuevos en Supabase ejecuta una vez `supabase-clientes.sql`.

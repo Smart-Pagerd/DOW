@@ -1,17 +1,25 @@
 /* ===== Shipping Instruction ===== */
 const SI_INCO=['EXW','FCA','FAS','FOB','CFR','CIF','CPT','CIP','DAP','DPU','DDP'];
+const CLI_F=['name','owner','cedula','rnc','address','email','phone'];
+const cliC=(id,name,rnc,x)=>Object.assign({id,name,owner:'',cedula:'',rnc:rnc||'',address:'',email:'',phone:''},x||{});
 const SI_CLIENTS=[
- {id:'grupo-armir',name:'GRUPO ARMIR SRL',rnc:'132-397495'},
- {id:'dracma',name:'DRACMA SRL',rnc:'132732626'},
- {id:'world-solving',name:'WORLD SOLVING SRL',rnc:'133477351'},
- {id:'ballester-hermanos',name:'BALLESTER HERMANOS',rnc:'66-0175269'},
- {id:'grupo-cgar',name:'GRUPO CGAR',rnc:'131560921'},
- {id:'inmek-srl',name:'INMEK SRL',rnc:''},
- {id:'share-capital',name:'SHARE CAPITAL DEVELOPMENT & CONSULTING BY JAMCO SRL',rnc:'1-32-26711-7'},
- {id:'lantor-auto-parts',name:'LANTOR AUTO PARTS SRL',rnc:''},
- {id:'b-fernandez',name:'B. FERNANDEZ & HNOS., INC.',rnc:''},
- {id:'interflash-imser',name:'INTERFLASH MULTI SERVICIOS IMSER SRL',rnc:'132466594'},
- {id:'megared-telecom',name:'MEGARED TELECOM SRL',rnc:'132455541'}
+ cliC('grupo-armir','GRUPO ARMIR SRL','132-397495'),
+ cliC('dracma','DRACMA SRL','132732626'),
+ cliC('world-solving','WORLD SOLVING SRL','133477351',{owner:'FRANCISCO HERNANDEZ',cedula:'093-0029177-1'}),
+ cliC('ballester-hermanos','BALLESTER HERMANOS','66-0175269'),
+ cliC('grupo-cgar','GRUPO CGAR','131560921',{owner:'CENIA TEJADA',cedula:'001-0248009-2',address:'AVENIDA LOS BEIBOLISTAS NO.25, SANTO DOMINGO OESTE, REPUBLICA DOMINICANA',phone:'8492202829'}),
+ cliC('inmek-srl','INMEK SRL',''),
+ cliC('share-capital','SHARE CAPITAL DEVELOPMENT & CONSULTING BY JAMCO SRL','1-32-26711-7'),
+ cliC('lantor-auto-parts','LANTOR AUTO PARTS SRL',''),
+ cliC('b-fernandez','B. FERNANDEZ & HNOS., INC.',''),
+ cliC('interflash-imser','INTERFLASH MULTI SERVICIOS IMSER SRL','132466594',{owner:'JHONATAN VICENTE',cedula:'001-1902468-5'}),
+ cliC('megared-telecom','MEGARED TELECOM SRL','132455541',{owner:'JUAN TAVERAS',cedula:'053-0034776-1'}),
+ cliC('garma-industrial','GARMA INDUSTRIAL','',{owner:'WILMER ALVAREZ',cedula:'402-3118928-9'}),
+ cliC('juan-n-kawas','JUAN N KAWAS & CIA. SUCS. S.A.','',{owner:'JUAN B KAWAS',address:'Ave. San Isidro, entre 3 y 4 Calle -- La Ceiba, Honduras',email:'jnkawas@juannkawas.com',phone:'504 9733 3030'}),
+ cliC('lab-jm-rodriguez','LAB. JM RODRIGUEZ','101-72388-2',{address:'Calle San José No. 55, Perantuen, Arroyo Hondo, Santo Domingo, D.N., República Dominicana',email:'Laboratoriosjmrodriguez@hotmail.com',phone:'(809) 472-9402'}),
+ cliC('say-hi','SAY HI INCORPORATION',''),cliC('alpiste','ALPISTE',''),cliC('grupo-pampa','GRUPO PAMPA',''),cliC('alcazaren','ALCAZAREN',''),
+ cliC('grandes-vinos','GRANDES VINOS Y LICORES',''),cliC('premier-distributions','PREMIER DISTRIBUTIONS',''),cliC('global-wines','GLOBAL WINES',''),
+ cliC('felipe-motta','FELIPE MOTTA',''),cliC('global-brands','GLOBAL BRANDS',''),cliC('ymak','YMAK','')
 ];
 const SI_NOTIFY={name:'DOMINICAN WORLDWIDE IMPEX',address:'Calle 17, SD Villa Carmen Santo Domingo, Santo Domingo 11901',contact:'Elvis Suarez',phone:'809-592-0826',email:'dopdivisas@gmail.com',rnc:'133368862'};
 const siBlank=()=>({id:null,ref:'',date:'',svc:'',client:'',
@@ -430,7 +438,51 @@ function siExtra(grid,out){
     if(!out.cargo.desc&&ds.length)out.cargo.desc=[...new Set(ds)].slice(0,4).join(' / ');
   }
 }
+/* ---- SI ya llenado con la plantilla de DOWIE: se lee celda por celda ---- */
+function siIsForm(grid){
+  let a=0;
+  (grid||[]).slice(0,60).forEach(r=>(r||[]).forEach(v=>{
+    const t=String(v==null?'':v);
+    if(/SHIPPING\s+INSTRUCTION/i.test(t))a++;
+    if(/EMBARCADOR\s*\/\s*SHIPPER/i.test(t))a++;
+    if(/CONSIGNATARIO\s*\/\s*CONSIGNEE/i.test(t))a++;
+    if(/TIPO\s+DE\s+SERVICIO/i.test(t))a++;
+  }));
+  return a>=3;
+}
+function siFormCount(grid){let n=0;(grid||[]).forEach((r,i)=>{if(i>5)(r||[]).forEach((v,c)=>{if(c>=3&&v!=null&&String(v).trim()!=='')n++})});return n}
+function siParseForm(grid){
+  const at=a=>{const m=a.match(/^([A-Z]+)(\d+)$/);let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;const v=(grid[+m[2]-1]||[])[c-1];return v==null?'':String(v).replace(/\r/g,'').trim()};
+  const out={shipper:{},cnee:{},ship:{},cargo:{},found:{}};
+  ['name','address','contact','phone','email'].forEach(k=>{out.shipper[k]=at(SI_MAP['shipper.'+k]);out.cnee[k]=at(SI_MAP['cnee.'+k])});
+  out.shipper.tax=at(SI_MAP['shipper.tax']);out.cnee.rnc=at(SI_MAP['cnee.rnc']);
+  ['origin','po','pol','pod','dest','inco'].forEach(k=>{out.ship[k]=at(SI_MAP['ship.'+k])});
+  out.ship.inco=(out.ship.inco.match(/\b(EXW|FCA|FAS|FOB|CFR|CIF|CPT|CIP|DAP|DPU|DDP)\b/i)||[''])[0].toUpperCase();
+  const dt=x=>{const m=String(x).match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:/^\d{4}-\d\d-\d\d/.test(x)?x.slice(0,10):''};
+  out.ship.ready=dt(at(SI_MAP['ship.ready']));out.ship.etd=dt(at(SI_MAP['ship.etd']));
+  const sv=at(SI_MAP['ship.svc']),mv=at(SI_MAP['ship.mov']);
+  const chosen=(t,opts)=>{const m=t.match(new RegExp('(?:^|\\s)[X✔✓☑■]\\s*('+opts.join('|')+')','i'));return m?m[1].toUpperCase():''};
+  out.svc=chosen(sv,['FCL','LCL']);
+  out.ship.mov=chosen(mv,['CY/CY','CFS/CFS','OTRO']);
+  const pc=at(SI_MAP['cargo.pieces']),gw=at(SI_MAP['cargo.gw']),cb=at(SI_MAP['cargo.cbm']);
+  const n=x=>{const m=String(x).replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);return m?+m[0]:''};
+  out.cargo.pieces=n(pc);out.cargo.gw=n(gw);out.cargo.cbm=n(cb);
+  out.cargo.equip=at(SI_MAP['cargo.equip']);out.cargo.desc=at(SI_MAP['cargo.desc']);
+  out.cargo.hazd=at(SI_MAP['cargo.hazd']);
+  out.cargo.haz=chosen(at(SI_MAP['cargo.haz']),['NO','SÍ','SI']).replace('SI','SÍ');
+  out.cargo.eur1=chosen(at(SI_MAP['cargo.eur1']),['NO','SÍ','SI']).replace('SI','SÍ');
+  let com=at(SI_MAP.comments);
+  /* "1 Pallet", "20 cajas": la unidad se conserva en los comentarios */
+  const unit=String(pc).replace(/[\d.,\s]+/,'').trim();
+  if(unit&&out.cargo.pieces!=='')com=(com?com+'\n':'')+'Bultos: '+String(pc).trim();
+  out.comments=com;out.fromForm=true;
+  out.found={'Embarcador':out.shipper.name,'Dirección del embarcador':out.shipper.address,'Consignatario (CNEE)':out.cnee.name,
+   'Dirección del consignatario':out.cnee.address,'Puerto de carga (POL)':out.ship.pol,'Total de bultos':out.cargo.pieces,
+   'Peso bruto':out.cargo.gw,'Volumen (CBM)':out.cargo.cbm,'Descripción de la mercancía':out.cargo.desc};
+  return out;
+}
 function siParse(grid){
+  if(siIsForm(grid)&&siFormCount(grid)>=2)return siParseForm(grid);
   const out=siParseBase(grid);siExtra(grid,out);
   out.found={
     'Embarcador':out.shipper.name,'Dirección del embarcador':out.shipper.address,
@@ -516,11 +568,19 @@ function siBuild(){
   };
   $('#siForm').innerHTML=SI_FIELDS.map(([t,f])=>`<div class="card"><h3>${t}</h3><div class="g2 si">${f.map(fld).join('')}</div></div>`).join('');
 }
+let siRevT=0;
+function siReview(){
+  const box=$('#siChkList');if(!box)return;
+  const L=siCheck(S,siClients),ic={err:'✕',warn:'!',info:'i'};
+  box.innerHTML=L.length?'<ul class="chk">'+L.map(a=>`<li class="${a.n}" data-k="${esc(a.k)}"><i>${ic[a.n]}</i><span>${esc(a.t)}</span></li>`).join('')+'</ul>':'<ul class="chk"><li class="okk"><i>✓</i><span>Todo se ve en orden.</span></li></ul>';
+}
+function siReviewSoon(){clearTimeout(siRevT);siRevT=setTimeout(siReview,250)}
 function siRender(){
   document.querySelectorAll('#siForm [data-p]').forEach(el=>{el.value=siGet(S,el.dataset.p)});
   $('#siClient').innerHTML='<option value="">— Personalizado —</option>'+siClients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   $('#siClient').value=S.client||'';
   document.querySelectorAll('#siSvc button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.svc));
+  siReview();
 }
 function siFillShipper(){
   if(S.shipper.name)return;
@@ -536,13 +596,15 @@ function siStart(p){
     if(p.po&&!S.ship.po)S.ship.po=p.po;
     Object.assign(S.cargo,p.cargo);
     if(p.comments)S.comments=p.comments;
-    const m=siMatch(S.cnee.name,siClients);if(m){S.client=m.id;S.cnee.name=m.name;S.cnee.rnc=m.rnc||S.cnee.rnc||''}
+    if(p.svc)S.svc=p.svc;
+    if(p.cargo&&p.cargo.hazd)S.cargo.hazd=p.cargo.hazd;
+    const m=siMatch(S.cnee.name,siClients);if(m){S.client=m.id;S.cnee.name=m.name;S.cnee.rnc=m.rnc||S.cnee.rnc||'';[['address','address'],['phone','phone'],['email','email'],['contact','owner']].forEach(([a,b])=>{if(m[b]&&!S.cnee[a])S.cnee[a]=m[b]})}
     siFillShipper();
   }
   $('#siEditor').classList.add('on');siRender();
   $('#siEditor').scrollIntoView({behavior:'smooth',block:'start'});
 }
-async function siGrid(file){
+async function siSheets(file){
   const buf=await file.arrayBuffer();let sheets=[];
   if(/\.pdf$/i.test(file.name)){
     await need('pdfjs');
@@ -554,7 +616,7 @@ async function siGrid(file){
     }
     const g=siPdfGrid(pages);
     if(!g.length)throw new Error('Este PDF no tiene texto (parece un escaneo). Súbelo en Excel o llena los datos a mano.');
-    return g;
+    return [{name:'pdf',grid:g}];
   }
   if(/\.ods$/i.test(file.name)){
     try{await need('jszip');const z=await JSZip.loadAsync(buf);sheets=siOdsParse(await z.file('content.xml').async('string'))}catch(e){console.warn('ODS propio falló',e);sheets=[]}
@@ -573,6 +635,13 @@ async function siGrid(file){
       return{name:n,grid:g};
     });
   }
+  return sheets;
+}
+async function siGrid(file){
+  const sheets=await siSheets(file);
+  if(sheets.length===1&&sheets[0].name==='pdf'&&/\.pdf$/i.test(file.name))return sheets[0].grid;
+  const forms=sheets.filter(sh=>siIsForm(sh.grid));
+  if(forms.length)return forms.sort((a,b)=>siFormCount(b.grid)-siFormCount(a.grid))[0].grid;
   let best=[],bs=-1;
   sheets.forEach(sh=>{
     let sc=/pack/i.test(sh.name)?5:0;
@@ -592,7 +661,11 @@ async function siHandle(file){
     const p=siParse(grid);
     const none=Object.values(p.found).every(v=>v===''||v==null);
     st[1].className='st done';st[2].classList.add('act');await siWait(350);
-    st[2].className='st done';siStart(p);toast(none?'No reconocí los campos de este archivo; llénalos a mano':!S.shipper.name?'Falta el nombre del embarcador (puede venir en un logo). Escríbelo y guarda el SI: la próxima vez se llena solo.':'Revisa los datos y elige LCL o FCL');
+    st[2].className='st done';siStart(p);
+    const cls=intClassify(intText(grid),file.name),NO=['BL naviera','House BL','Cotización','Booking','Aviso de llegada','Confirmación de zarpe','Certificado de origen','DUA / Aduana'];
+    const kind=p.fromForm?'Shipping Instruction ya llenado':cls.tipo!=='Otro'?cls.tipo:'';
+    if(NO.includes(cls.tipo)&&!p.fromForm){toast(`Este archivo parece un «${cls.tipo}», no un Packing List ni una factura. Revisa que sea el documento correcto.`);}
+    else toast((kind?`Leí: ${kind}. `:'')+(none?'No reconocí los campos de este archivo; llénalos a mano':!S.shipper.name?'Falta el nombre del embarcador (puede venir en un logo). Escríbelo y guarda el SI: la próxima vez se llena solo.':(S.svc?'Revisa los datos.':'Revisa los datos y elige LCL o FCL')));
     setTimeout(()=>$('#siSteps').classList.remove('on'),1500);
   }catch(e){console.error(e);toast(e.message||'No pude leer el archivo');st.forEach(s=>s.className='st')}
   siBusy=false;
@@ -636,7 +709,7 @@ async function siSaveRec(){
 async function siSaveClient(){
   const name=(S.cnee.name||'').trim();if(!name)return toast('Escribe el nombre del consignatario');
   const id=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'cliente'+Date.now().toString(36);
-  const c={id,name:name.toUpperCase(),rnc:(S.cnee.rnc||'').trim()};
+  const c=Object.assign({},siClients.find(x=>x.id===id)||cliC(id,name,''),{name:name.toUpperCase(),rnc:(S.cnee.rnc||'').trim()});
   try{
     if(REMOTE)await siUpsert('clientes',{id:c.id,name:c.name,rnc:c.rnc,created_at:Date.now()});
     const i=siClients.findIndex(x=>x.id===id);if(i>=0)siClients[i]=c;else siClients.push(c);
@@ -648,11 +721,12 @@ function siList(){
   $('#siList').innerHTML=siCat.length?siCat.map(r=>`<div class="card item" data-id="${esc(r.id)}"><div><b>${esc(r.consignee||'Sin consignatario')}</b><small>${esc(r.ref||'Sin referencia')} · ${esc(r.svc||'')} · ${esc(siDmy(r.date))}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-a="pdf">PDF</button><button class="btn gh sm" data-a="xls">Excel</button><button class="btn gh sm" data-a="edit">Editar</button><button class="btn gh sm" data-a="del">Eliminar</button></div></div>`).join(''):'<div class="card empty">No hay instrucciones guardadas.</div>';
 }
 function siBind(){
-  $('#siForm').addEventListener('input',e=>{const p=e.target.dataset.p;if(p){siSet(S,p,e.target.value);if(p==='ship.mov')S.movAuto=false}});
+  $('#siForm').addEventListener('input',e=>{const p=e.target.dataset.p;if(p){siSet(S,p,e.target.value);if(p==='ship.mov')S.movAuto=false;siReviewSoon()}});
+  $('#siChkList').addEventListener('click',e=>{const li=e.target.closest('li[data-k]');if(!li||!li.dataset.k)return;const k=li.dataset.k;if(k==='ship.svc'){$('#siSvc').scrollIntoView({behavior:'smooth',block:'center'});return}const el=document.querySelector(`#siForm [data-p="${k}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus()}});
   $('#siForm').addEventListener('change',e=>{
     if(e.target.id==='siClient'){
       const c=siClients.find(x=>x.id===e.target.value);S.client=c?c.id:'';
-      if(c){S.cnee.name=c.name;S.cnee.rnc=c.rnc||''}
+      if(c){S.cnee.name=c.name;S.cnee.rnc=c.rnc||'';if(c.address&&!S.cnee.address)S.cnee.address=c.address;if(c.phone&&!S.cnee.phone)S.cnee.phone=c.phone;if(c.email&&!S.cnee.email)S.cnee.email=c.email;if(c.owner&&!S.cnee.contact)S.cnee.contact=c.owner}
       siRender();
     }
   });
@@ -687,13 +761,26 @@ function siBind(){
 }
 
 /* ---- lista de clientes: se carga al abrir la página (la usan Cotizaciones y Shipping) ---- */
+const CLI_DEL='dowie_cli_del';
+const cliMerge=(base,over)=>{const o=Object.assign({},base);CLI_F.forEach(k=>{if(over[k]!==undefined&&over[k]!==null&&String(over[k])!=='')o[k]=over[k]});o.id=base.id||over.id;return o};
+function cliAll(){
+  const del=siLsGet(CLI_DEL);
+  return siClients.filter(c=>!del.includes(c.id));
+}
 async function clientsInit(){
-  siLsGet(SI_LSC).forEach(c=>{const i=siClients.findIndex(x=>x.id===c.id);if(i>=0)siClients[i]=c;else siClients.push(c)});
+  const del=siLsGet(CLI_DEL);
+  siClients=SI_CLIENTS.filter(c=>!del.includes(c.id));
+  siLsGet(SI_LSC).forEach(c=>{const i=siClients.findIndex(x=>x.id===c.id);if(i>=0)siClients[i]=cliMerge(siClients[i],c);else if(!del.includes(c.id))siClients.push(cliC(c.id,c.name,c.rnc,c))});
   renderCtClients();
   if(!REMOTE)return;
   try{
     const cl=await siFetch('clientes','?select=*&order=name.asc');
-    if(cl.length){siClients=SI_CLIENTS.filter(s=>!cl.some(c=>c.id===s.id)).concat(cl.map(c=>({id:c.id,name:c.name,rnc:c.rnc||''})));renderCtClients();if(siLoaded)siRender()}
+    if(cl.length){
+      const map={};siClients.forEach(c=>map[c.id]=c);
+      cl.forEach(r=>{if(del.includes(r.id))return;map[r.id]=map[r.id]?cliMerge(map[r.id],r):cliC(r.id,r.name,r.rnc,r)});
+      siClients=Object.values(map);
+      renderCtClients();if(siLoaded)siRender();if(typeof cliRender==='function')cliRender();
+    }
   }catch(e){}
 }
 clientsInit();

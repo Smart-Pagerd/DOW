@@ -16,6 +16,7 @@
     <nav>
       <button data-go="hub" data-nav="hub">Crear documento</button>
       <button data-go="ops" data-nav="ops">Buscar documentos</button>
+      <button data-go="cli" data-nav="cli">Clientes</button>
     </nav>
   </div>
 </header>
@@ -62,6 +63,11 @@
     </div>
     <div class="actions"><button class="btn" id="opNewGo">Crear operación</button><button class="btn gh" id="opNewCancel">Cancelar</button></div>
   </div>
+  <div class="card" id="opSmartCard">
+    <div class="drop slim" id="opSmartDrop"><b>Leer un documento y encontrar su operación</b><small>Suelta un BL, factura, packing list o cotización: reconozco qué es y a qué operación pertenece</small></div>
+    <input type="file" id="opSmartFile" accept=".pdf,.xlsx,.xls,.ods,.csv" hidden>
+    <div id="opSmartOut"></div>
+  </div>
   <div class="toolbar">
     <div class="search"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3"/></svg><input id="opsSearch" placeholder="Buscar por referencia, cliente, BL o nombre de documento"></div>
     <select id="opsEstado"></select>
@@ -84,10 +90,33 @@
     <div class="dhead"><h3>Documentos <span class="cntb" id="opDocCount">0</span></h3></div>
     <div class="drop" id="opUp"><b>Arrastra los documentos aquí o haz clic para subirlos</b><small>Facturas, packing lists, BL, cotizaciones o cualquier archivo (máx. 50 MB cada uno)</small></div>
     <input type="file" id="opFile" multiple hidden>
+    <div id="opDet"></div>
     <div class="chips" id="opDocChips"></div>
     <div id="opDocList"></div>
   </div>
   <datalist id="opClientList2"></datalist>
+</section>
+
+<section id="vCli" class="view">
+  <div class="pagehead row">
+    <div><h1>Clientes</h1><p class="sub">Datos de cada cliente: empresa, dueño, cédula, RNC, dirección, correo y teléfono. Los usan el Shipping Instruction y las cotizaciones.</p></div>
+    <div class="acts"><button class="btn gh" id="cliCsv">Exportar a Excel (CSV)</button><button class="btn" id="cliNew">+ Nuevo cliente</button></div>
+  </div>
+  <div class="card" id="cliPanel">
+    <h3 id="cliPTitle">Nuevo cliente</h3>
+    <div class="g4 si">
+      <div class="wide"><label>Empresa *</label><input id="cliName"></div>
+      <div><label>Nombre del dueño</label><input id="cliOwner"></div>
+      <div><label>Cédula del dueño</label><input id="cliCedula" placeholder="000-0000000-0"></div>
+      <div><label>RNC de la empresa</label><input id="cliRnc"></div>
+      <div><label>Teléfono</label><input id="cliPhone"></div>
+      <div class="wide"><label>Correo electrónico</label><input id="cliEmail" type="email"></div>
+      <div class="wide"><label>Dirección</label><textarea id="cliAddress" rows="2"></textarea></div>
+    </div>
+    <div class="actions"><button class="btn" id="cliSave">Guardar</button><button class="btn gh" id="cliCancel">Cancelar</button><button class="btn gh danger" id="cliDel" style="margin-left:auto">Eliminar cliente</button></div>
+  </div>
+  <div class="toolbar"><div class="search"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3"/></svg><input id="cliSearch" placeholder="Buscar por empresa, dueño, cédula, RNC, correo o teléfono"></div><span class="muted" id="cliCount"></span></div>
+  <div class="tblwrap"><table class="ops cli"><thead><tr><th>Empresa</th><th>Nombre del dueño</th><th>Cédula</th><th>RNC</th><th>Dirección</th><th>Correo</th><th>Teléfono</th><th></th></tr></thead><tbody id="cliBody"></tbody></table></div>
 </section>
 
 <section id="vNew" class="view">
@@ -159,6 +188,7 @@
     <div><div id="siForm"></div></div>
     <div class="side">
       <div class="card"><h3>Tipo de servicio *</h3><div class="seg" id="siSvc"><button type="button" data-v="LCL">LCL</button><button type="button" data-v="FCL">FCL</button></div><small class="hint">Obligatorio para descargar.</small></div>
+      <div class="card" id="siChk"><h3>Revisión</h3><div id="siChkList"></div></div>
       <button class="btn" id="siPdf">Descargar PDF</button>
       <button class="btn gh" id="siXls">Descargar Excel</button>
       <button class="btn or" id="siSave">Guardar en historial</button>
@@ -238,13 +268,15 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="logo.js?v=8"></script>
-<script src="config.js?v=8"></script>
-<script src="app.js?v=8"></script>
-<script src="si.js?v=8"></script>
-<script src="ce.js?v=8"></script>
-<script src="bl.js?v=8"></script>
-<script src="ops-seed.js?v=8"></script>
-<script src="ops.js?v=8"></script>
+<script src="logo.js?v=9"></script>
+<script src="config.js?v=9"></script>
+<script src="app.js?v=9"></script>
+<script src="intel.js?v=9"></script>
+<script src="si.js?v=9"></script>
+<script src="ce.js?v=9"></script>
+<script src="bl.js?v=9"></script>
+<script src="ops-seed.js?v=9"></script>
+<script src="ops.js?v=9"></script>
+<script src="clientes.js?v=9"></script>
 </body>
 </html>

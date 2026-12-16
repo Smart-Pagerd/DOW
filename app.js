@@ -27,15 +27,15 @@ let Q=null,editId=null,catalog=[],busy=false;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200)}
 function count(el,to){const from=parseFloat(el.dataset.v||0);el.dataset.v=to;if(matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=fmt(to);return}const t0=performance.now();(function s(t){const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(s)})(t0)}
 /* ---- navegación: Crear documento / Buscar documentos ---- */
-const VIEWS={hub:'vHub',new:'vNew',cat:'vCat',si:'vSI',ce:'vCE',bl:'vBL',ops:'vOps',op:'vOp'};
+const VIEWS={hub:'vHub',new:'vNew',cat:'vCat',si:'vSI',ce:'vCE',bl:'vBL',ops:'vOps',op:'vOp',cli:'vCli'};
 const OPEN={};
 let lastHash='';
 function show(name,arg){
   if(!VIEWS[name])name='hub';
   Object.keys(VIEWS).forEach(k=>$('#'+VIEWS[k]).classList.toggle('on',k===name));
-  const grp=(name==='ops'||name==='op')?'ops':'hub';
+  const grp=(name==='ops'||name==='op')?'ops':name==='cli'?'cli':'hub';
   document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===grp));
-  document.body.classList.toggle('wide',name==='ops');
+  document.body.classList.toggle('wide',name==='ops'||name==='cli');
   document.querySelectorAll('.subnav [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
   if(typeof opsCtx==='function')opsCtx();
   window.scrollTo(0,0);
@@ -89,7 +89,7 @@ function parseQuote(lines){
     if(f&&!/total|subtotal|fecha|tel|vigencia/i.test(f[1])){let s=sec;if(/freight|flete/i.test(f[1]))s='freight';else if(/CFS|THC|FHC|destin|delivery/i.test(f[1]))s='dest';items.push({name:f[1],total:parseFloat(f[2].replace(/,/g,'')),sec:s})}
   }
   const sum=r2(items.reduce((a,i)=>a+i.total,0));
-  return{m,items,total:total!=null?total:sum};
+  return{m,items,total:total!=null?total:sum,check:{sum,declared:total,diff:total!=null?r2(sum-total):0}};
 }
 function ratioFor(T){const x=Math.min(1,Math.max(0,Math.log(Math.max(T,1)/500)/Math.log(40)));return .18+(.945-.18)*x}
 function today(d=new Date()){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
@@ -169,8 +169,11 @@ async function handle(file){
     const lines=await readPdf(file);st[0].className='st done';st[1].classList.add('act');await wait(450);
     if(!lines.length)throw new Error('El PDF no tiene texto legible (¿es un escaneo?)');
     const src=parseQuote(lines);st[1].className='st done';st[2].classList.add('act');await wait(450);
+    const kind=typeof intClassify==='function'?intClassify(lines.join('\n'),file.name):null;
+    if(kind&&kind.tipo!=='Cotización'&&kind.conf>=.5&&!src.items.length)throw new Error(`Este PDF parece un «${kind.tipo}», no una cotización de proveedor.`);
+    if(!src.items.length&&/DOP DIVISAS|DOWIE/i.test(lines.slice(0,12).join(' ')))throw new Error('Este PDF ya es una cotización de DOWIE. Sube la cotización del proveedor (Neutral Logistics o Pier 17).');
     if(!src.items.length)throw new Error('No pude identificar los cargos en este PDF. Puedes crear la cotización manualmente.');
-    st[2].className='st done';startQuote(src);setTimeout(()=>$('#steps').classList.remove('on'),1500);toast('Revisa los datos antes de descargar');
+    st[2].className='st done';startQuote(src);setTimeout(()=>$('#steps').classList.remove('on'),1500);toast(Math.abs(src.check.diff)>0.01?`Ojo: los cargos suman ${fmt(src.check.sum)} pero el PDF dice ${fmt(src.check.declared)}. Revisa las líneas antes de descargar.`:'Revisa los datos antes de descargar');
   }catch(e){toast(e.message||'No pude leer el PDF');st.forEach(s=>s.className='st')}
   busy=false;
 }
