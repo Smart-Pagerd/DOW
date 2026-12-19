@@ -27,15 +27,15 @@ let Q=null,editId=null,catalog=[],busy=false;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200)}
 function count(el,to){const from=parseFloat(el.dataset.v||0);el.dataset.v=to;if(matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=fmt(to);return}const t0=performance.now();(function s(t){const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(to-from)*e);if(k<1)requestAnimationFrame(s)})(t0)}
 /* ---- navegación: Crear documento / Buscar documentos ---- */
-const VIEWS={hub:'vHub',new:'vNew',cat:'vCat',si:'vSI',ce:'vCE',bl:'vBL',ops:'vOps',op:'vOp',cli:'vCli'};
+const VIEWS={hub:'vHub',new:'vNew',cat:'vCat',si:'vSI',ce:'vCE',bl:'vBL',ops:'vOps',op:'vOp',cli:'vCli',rs:'vRS'};
 const OPEN={};
 let lastHash='';
 function show(name,arg){
   if(!VIEWS[name])name='hub';
   Object.keys(VIEWS).forEach(k=>$('#'+VIEWS[k]).classList.toggle('on',k===name));
-  const grp=(name==='ops'||name==='op')?'ops':name==='cli'?'cli':'hub';
+  const grp=(name==='ops'||name==='op')?'ops':name==='cli'?'cli':name==='rs'?'rs':'hub';
   document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on',b.dataset.nav===grp));
-  document.body.classList.toggle('wide',name==='ops'||name==='cli');
+  document.body.classList.toggle('wide',name==='ops'||name==='cli'||name==='rs');
   document.querySelectorAll('.subnav [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
   if(typeof opsCtx==='function')opsCtx();
   window.scrollTo(0,0);

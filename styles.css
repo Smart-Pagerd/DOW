@@ -267,3 +267,10 @@ table.cli tr:hover td{background:#f8fafc}
 table.cli .nil{color:#cbd5e1}
 #cliPanel{display:none}#cliPanel.on{display:block}
 table.cli td:nth-child(3),table.cli td:nth-child(4),table.cli td:nth-child(7){white-space:nowrap}
+
+#rsPanel{display:none;margin-bottom:16px}#rsPanel.on{display:block}
+.rsbox{margin-bottom:16px}
+table.cli td small{display:block;color:#64748b;font-size:12px;margin-top:2px}
+.rsal{font-size:12px;padding:2px 8px;border-radius:999px;display:inline-block;margin:1px 0}
+.rsal.warn{background:var(--or-l);color:var(--or-d)}.rsal.err{background:#fdecec;color:#8a1c1c}
+#vRS table.cli{min-width:1000px}
