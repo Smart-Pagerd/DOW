@@ -7,23 +7,42 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <header class="app">
   <div class="in">
-    <button class="brand" data-go="hub" title="Inicio"><img src="logo.png" alt="DOWIE"></button>
+    <button class="brand" data-go="home" title="Inicio"><img src="logo.png" alt="DOWIE"></button>
     <nav>
+      <button data-go="home" data-nav="home">Inicio</button>
+      <button data-go="ops" data-nav="ops">Operaciones</button>
       <button data-go="hub" data-nav="hub">Crear documento</button>
-      <button data-go="ops" data-nav="ops">Buscar documentos</button>
       <button data-go="cli" data-nav="cli">Clientes</button>
       <button data-go="rs" data-nav="rs">ShipsGo</button>
     </nav>
+    <div class="calwrap">
+      <button type="button" class="calbtn" id="calBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="calPop" title="Calendario">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+        <span id="calDay">Hoy</span><b id="calCount" class="calcnt" style="display:none"></b>
+      </button>
+      <div class="calpop" id="calPop" role="dialog" aria-label="Calendario"><div id="calPopBody"></div></div>
+    </div>
   </div>
 </header>
 <div class="wrap">
 
-<section id="vHub" class="view on">
+<section id="vHome" class="view">
+  <div class="pagehead row"><div><h1 id="homeHi">Inicio</h1><p class="sub" id="homeDate"></p></div>
+    <div class="acts"><button class="btn gh" data-go="hub">Crear documento</button><button class="btn" data-go="ops">Ver operaciones</button></div></div>
+  <div class="glance" id="homeGlance"></div>
+  <div class="homegrid">
+    <div class="card"><h3>Por atender</h3><div id="homeAtt"></div></div>
+    <div class="card"><h3>Próximos 7 días</h3><div id="homeAgenda"></div></div>
+    <div class="card homecal"><h3>Calendario</h3><div id="homeCal"></div></div>
+  </div>
+</section>
+
+<section id="vHub" class="view">
   <div class="pagehead"><h1>Crear documento</h1><p class="sub">¿Qué documento quieres crear? Elige una opción para empezar.</p></div>
   <div class="opbanner" id="hubOp" style="display:none"></div>
   <div class="hub">
@@ -49,7 +68,7 @@
 
 <section id="vOps" class="view">
   <div class="pagehead row">
-    <div><h1>Buscar documentos</h1><p class="sub">Operaciones en curso y todos sus documentos. Haz clic en la referencia de una operación para ver sus archivos.</p></div>
+    <div><h1>Operaciones</h1><p class="sub">Operaciones en curso y todos sus documentos. Haz clic en la referencia de una operación para ver sus archivos.</p></div>
     <div class="acts"><button class="btn gh" id="opsImport">Importar desde Excel</button><button class="btn" id="opsNew">+ Nueva operación</button></div>
     <input type="file" id="opImpFile" accept=".xlsx,.xls,.ods,.csv" hidden>
   </div>
@@ -79,7 +98,7 @@
 </section>
 
 <section id="vOp" class="view">
-  <div class="crumb"><button class="lnk" data-go="ops">Buscar documentos</button><span class="sep">›</span><span id="opCrumb">Operación</span></div>
+  <div class="crumb"><button class="lnk" data-go="ops">Operaciones</button><span class="sep">›</span><span id="opCrumb">Operación</span></div>
   <div class="pagehead row">
     <div class="ttl"><h1 id="opTitle">Operación</h1><span class="badge" id="opStatus"></span></div>
     <div class="acts"><button class="btn" id="opCreateDoc">Crear documento para esta operación</button><button class="btn gh danger" id="opDelete">Eliminar operación</button></div>
@@ -297,16 +316,17 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="logo.js?v=9"></script>
-<script src="config.js?v=9"></script>
-<script src="app.js?v=9"></script>
-<script src="intel.js?v=9"></script>
-<script src="si.js?v=9"></script>
-<script src="ce.js?v=9"></script>
-<script src="bl.js?v=9"></script>
-<script src="ops-seed.js?v=9"></script>
-<script src="ops.js?v=9"></script>
-<script src="clientes.js?v=9"></script>
-<script src="rastreo.js?v=9"></script>
+<script src="logo.js?v=10"></script>
+<script src="config.js?v=10"></script>
+<script src="app.js?v=10"></script>
+<script src="intel.js?v=10"></script>
+<script src="si.js?v=10"></script>
+<script src="ce.js?v=10"></script>
+<script src="bl.js?v=10"></script>
+<script src="ops-seed.js?v=10"></script>
+<script src="ops.js?v=10"></script>
+<script src="clientes.js?v=10"></script>
+<script src="rastreo.js?v=10"></script>
+<script src="calendario.js?v=10"></script>
 </body>
 </html>
