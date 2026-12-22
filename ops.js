@@ -15,14 +15,15 @@ const OP_COLS=[
   ['shipsgo','Enlace ShipsGo','text',null,220],['bloqueo','Tipo de bloqueo','sel',['Sin bloqueo','Naviera','Proveedor','Cliente','Aduanas','Interno','Otro'],160],
   ['motivoBloqueo','Motivo del bloqueo','text',null,250],['referencia','BL / Guía','text',null,190],['contenedor','Contenedor','text',null,170],
   ['notas','Notas','text',null,300],['estadoCoord','Estado de coordinación','sel',['Salida por confirmar','Booking confirmado','Salida confirmada','Lista para embarque','Expediente cerrado'],210],
-  ['cancelado','Cancelado','sel',OP_SINO,120],['revisar','Revisar datos','text',null,140],['cotizActualizada','Cotización actualizada','sel',OP_SINO,170],
+  ['cancelado','Cancelado','sel',OP_SINO,120],['cerradaEn','Fecha de cierre','date',null,150],['revisar','Revisar datos','text',null,140],['cotizActualizada','Cotización actualizada','sel',OP_SINO,170],
   ['cotizFecha','Fecha actualización cotización','date',null,210],['respAnterior','Responsable anterior','text',null,160]];
 const OP_ID_W=130,OP_DOCS_W=56;
 /* la tabla muestra solo estas columnas; todo lo demás está dentro de cada operación */
 const OP_TABLE=['responsable','cliente','refProv','apertura','compromiso','estado','meta','proximoPaso','confBooking'];
-const OP_SORTS=[['apertura','Fecha de apertura'],['createdAt','Orden en que se agregaron'],['etd','ETD (salida confirmada)'],['eta','ETA (llegada estimada)'],['zarpeReal','Zarpe real'],['compromiso','Compromiso'],['estado','Etapa'],['cliente','Cliente'],['responsable','Responsable'],['id','Referencia interna']];
+const OP_SORTS=[['cerradaEn','Fecha de cierre'],['apertura','Fecha de apertura'],['createdAt','Orden en que se agregaron'],['etd','ETD (salida confirmada)'],['eta','ETA (llegada estimada)'],['zarpeReal','Zarpe real'],['compromiso','Compromiso'],['estado','Etapa'],['cliente','Cliente'],['responsable','Responsable'],['id','Referencia interna']];
 const OP_SORT_DIR={apertura:-1,zarpeReal:-1,createdAt:1,etd:1,eta:1,compromiso:1,estado:1,cliente:1,responsable:1,id:1};
 const OP_LS='dowie_ops',DOC_LS='dowie_docs',OP_SEEDED='dowie_seeded',OP_MAX=50*1024*1024;
+let opTab='act';
 let OPS=[],DOCS=[],opSort={k:'apertura',d:-1},opQ='',opEst='',opBound=false,opWarned=false,CUR_OP=null,opCur=null,opDocFilter='',impMode='file';
 
 /*__OPS_PURE__*/
@@ -402,14 +403,16 @@ function opRefreshAuto(root,o){
   const c=root.querySelector('[data-auto=compromiso]');if(c)c.textContent=opDMY(o.compromiso);
   const m=root.querySelector('[data-auto=meta]');if(m){m.textContent=o.meta;m.className='mchip '+(OP_META_CLS[o.meta]||'mt-off')}
 }
+const opIsClosed=o=>OP_CERRADOS.includes(o.estado)||o.cancelado==='Sí';
+/* al cerrar se anota la fecha; al reabrir se borra */
+function opStamp(o){if(opIsClosed(o)){if(!o.cerradaEn)o.cerradaEn=opDayKey(new Date())}else delete o.cerradaEn}
+function opSetTab(t){opTab=t==='cer'?'cer':'act';opSort=opTab==='cer'?{k:'cerradaEn',d:-1}:{k:'apertura',d:-1};opEst='';const e=$('#opsEstado');if(e)e.value='';opsRender()}
 const opDocCount=id=>DOCS.filter(d=>String(d.opId)===String(id)).length;
 function opRows(){
   const q=opQ.trim().toLowerCase();
   const rows=OPS.filter(o=>{
-    const closed=OP_CERRADOS.includes(o.estado);
-    if(opEst==='__act'&&closed)return false;
-    if(opEst==='__cer'&&!closed)return false;
-    if(opEst&&opEst[0]!=='_'&&o.estado!==opEst)return false;
+    if(opIsClosed(o)!==(opTab==='cer'))return false;
+    if(opEst&&o.estado!==opEst)return false;
     if(!q)return true;
     const hay=[o.id].concat(OP_COLS.map(c=>o[c[0]])).join(' ').toLowerCase();
     return hay.includes(q)||DOCS.some(d=>String(d.opId)===String(o.id)&&d.name.toLowerCase().includes(q));
@@ -430,7 +433,9 @@ function opSortUi(){
 }
 function opsRender(){
   OPS.forEach(o=>opRecalc(o));
-  const TC=OP_TABLE.map(k=>OP_COLS.find(c=>c[0]===k));
+  const TC=(opTab==='cer'?OP_TABLE.flatMap(k=>k==='estado'?[k,'cerradaEn']:[k]):OP_TABLE).map(k=>OP_COLS.find(c=>c[0]===k));
+  const nCer=OPS.filter(opIsClosed).length;
+  document.querySelectorAll('#opsTabs [data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===opTab);const n=b.querySelector('.cnt');if(n)n.textContent=b.dataset.tab==='cer'?nCer:OPS.length-nCer});
   const dl=$('#opClientList');if(dl)dl.innerHTML=opClients();
   const rl=$('#opRespList');if(rl)rl.innerHTML=[...new Set(OPS.flatMap(o=>[o.responsable,o.respAnterior]).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join('');
   const rows=opRows(),arrow=k=>opSort.k===k?(opSort.d>0?' ▲':' ▼'):'';
@@ -457,7 +462,8 @@ function opsBind(){
     if(!b||!opSmart)return;
     if(b.dataset.smart==='attach'){const m=opSmart.M[+b.dataset.i];if(m)opSmartAttach(m.op)}else opSmartNew();
   });
-  $('#opsEstado').innerHTML='<option value="">Todas las etapas</option><option value="__act">Solo activas</option><option value="__cer">Solo cerradas / canceladas</option>'+OP_ESTADOS.map(e=>`<option>${e}</option>`).join('');
+  $('#opsEstado').innerHTML='<option value="">Todas las etapas</option>'+OP_ESTADOS.map(e=>`<option>${e}</option>`).join('');
+  $('#opsTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)opSetTab(b.dataset.tab)});
   $('#opsEstado').addEventListener('change',e=>{opEst=e.target.value;opsRender()});
   $('#opsSort').innerHTML='<option value="" disabled>Columna…</option>'+OP_SORTS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
   $('#opsSort').addEventListener('change',e=>{const k=e.target.value;opSort={k,d:OP_SORT_DIR[k]||1};opsRender()});
@@ -473,7 +479,10 @@ function opsBind(){
     o[k]=e.target.value;
     if(k==='estado')e.target.className='est e'+opEstIdx(e.target.value);
     if(['apertura','confBooking','estado','cancelado'].includes(k))opRefreshAuto(tr,o);
+    const was=opIsClosed(o);
+    if(k==='estado'||k==='cancelado')opStamp(o);
     opQueue(o);
+    if((k==='estado'||k==='cancelado')&&e.type==='change'&&opIsClosed(o)!==(opTab==='cer')){toast(opIsClosed(o)?`Operación ${o.id} cerrada: pasó a «Cerradas»`:`Operación ${o.id} reabierta: volvió a «Activas»`);opsRender()}
   };
   $('#opsBody').addEventListener('input',upd);$('#opsBody').addEventListener('change',upd);
   $('#opsNew').addEventListener('click',()=>{const p=$('#opNewPanel');p.classList.toggle('on');if(p.classList.contains('on')){if(!$('#opNewId').value)$('#opNewId').value=opNextRef();$('#opNewId').focus()}});
@@ -650,7 +659,7 @@ function opImportBind(){
 /* ---- detalle de una operación ---- */
 const OP_GROUPS=[
   ['Identificación',['cliente','refProv','responsable','respAnterior','modalidad']],
-  ['Seguimiento',['estado','meta','estadoCoord','proximoPaso','bloqueo','motivoBloqueo','cancelado','revisar']],
+  ['Seguimiento',['estado','cerradaEn','meta','estadoCoord','proximoPaso','bloqueo','motivoBloqueo','cancelado','revisar']],
   ['Fechas',['apertura','compromiso','confBooking','etd','zarpeReal','eta','entrega']],
   ['Ruta y carga',['origen','destino','shipsgo','referencia','contenedor']],
   ['Cotización',['cotizActualizada','cotizFecha']]];
@@ -666,12 +675,26 @@ function opFieldHtml(o,key){
   else inp=`<input data-f="${k}" value="${esc(v)}"${k==='cliente'?' list="opClientList2"':''}>`;
   return `<div><label>${l}</label>${inp}</div>`;
 }
+function opCloseBtn(){
+  const b=$('#opCloseBtn');if(!b||!opCur)return;const c=opIsClosed(opCur);
+  b.textContent=c?'Reabrir operación':'Cerrar operación';b.className='btn '+(c?'gh':'or');
+}
+function opToggleClose(){
+  const o=opCur;if(!o)return;
+  if(opIsClosed(o)){o.estado='En coordinación';if(o.cancelado==='Sí')o.cancelado='No';}
+  else{if(!confirm(`¿Cerrar la operación ${o.id}? Pasará a «Cerradas» y dejará de aparecer en Activas, Inicio y el calendario. Podrás reabrirla cuando quieras.`))return;o.estado='Cerrado'}
+  opStamp(o);opRecalc(o);opQueue(o);
+  toast(opIsClosed(o)?`Operación ${o.id} cerrada`:`Operación ${o.id} reabierta`);
+  opTab=opIsClosed(o)?'cer':'act';
+  opDetail();
+}
 function opDetail(){
   const o=opCur;if(!o)return;
   opRecalc(o);
   $('#opTitle').textContent='Operación '+o.id;
   $('#opCrumb').textContent='Operación '+o.id;
   const st=$('#opStatus');st.textContent=o.estado||OP_ESTADOS[0];st.className='badge e'+opEstIdx(o.estado);
+  opCloseBtn();
   $('#opRename').value=o.id;
   $('#opFields').innerHTML=OP_GROUPS.map(([t,keys])=>`<div class="wide grp">${t}</div>${keys.map(k=>opFieldHtml(o,k)).join('')}`).join('')+`<div class="wide grp">Notas</div><div class="wide"><textarea data-f="notas" rows="3">${esc(o.notas||'')}</textarea></div>`;
   $('#opClientList2').innerHTML=opClients();
@@ -746,9 +769,11 @@ function opDetailBind(){
     opCur[k]=e.target.value;
     if(['apertura','confBooking','estado','cancelado'].includes(k)){opRecalc(opCur);const cm=document.querySelector('[data-auto-f=compromiso]'),mt=document.querySelector('[data-auto-f=meta]');if(cm)cm.value=opDMY(opCur.compromiso);if(mt)mt.value=opCur.meta}
     opQueue(opCur);
+    if(k==='estado'||k==='cancelado'){opStamp(opCur);const ci=document.querySelector('[data-f=cerradaEn]');if(ci)ci.value=opCur.cerradaEn||'';opCloseBtn()}
     if(k==='estado'){const st=$('#opStatus');st.textContent=opCur.estado;st.className='badge e'+opEstIdx(opCur.estado)}
   };
   $('#opFields').addEventListener('input',upd);$('#opFields').addEventListener('change',upd);
+  $('#opCloseBtn').addEventListener('click',opToggleClose);
   $('#opRenameBtn').addEventListener('click',()=>opCur&&opRename(opCur.id,$('#opRename').value));
   $('#opRename').addEventListener('keydown',e=>{if(e.key==='Enter'&&opCur)opRename(opCur.id,e.target.value)});
   $('#opDet').addEventListener('click',e=>{

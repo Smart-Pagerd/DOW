@@ -88,6 +88,7 @@
     <input type="file" id="opSmartFile" accept=".pdf,.xlsx,.xls,.ods,.csv" hidden>
     <div id="opSmartOut"></div>
   </div>
+  <div class="subnav" id="opsTabs"><button type="button" data-tab="act" class="on">Activas <span class="cnt">0</span></button><button type="button" data-tab="cer" data-tab-closed>Cerradas <span class="cnt">0</span></button></div>
   <div class="toolbar">
     <div class="search"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3"/></svg><input id="opsSearch" placeholder="Buscar por referencia, cliente, BL o nombre de documento"></div>
     <select id="opsEstado"></select>
@@ -101,7 +102,7 @@
   <div class="crumb"><button class="lnk" data-go="ops">Operaciones</button><span class="sep">›</span><span id="opCrumb">Operación</span></div>
   <div class="pagehead row">
     <div class="ttl"><h1 id="opTitle">Operación</h1><span class="badge" id="opStatus"></span></div>
-    <div class="acts"><button class="btn" id="opCreateDoc">Crear documento para esta operación</button><button class="btn gh danger" id="opDelete">Eliminar operación</button></div>
+    <div class="acts"><button class="btn or" id="opCloseBtn" type="button">Cerrar operación</button><button class="btn" id="opCreateDoc">Crear documento para esta operación</button><button class="btn gh danger" id="opDelete">Eliminar operación</button></div>
   </div>
   <div class="card"><h3>Datos de la operación</h3>
     <div class="rename"><label>Referencia interna (ID de la operación)</label><div class="cl"><input id="opRename"><button class="btn gh" id="opRenameBtn" type="button">Cambiar referencia</button></div><small class="muted">Al cambiarla, todos los documentos de la operación pasan a la nueva referencia.</small></div>
